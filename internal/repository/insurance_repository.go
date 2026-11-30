@@ -5,21 +5,27 @@ import (
 	"gorm.io/gorm"
 )
 
-type InsuranceRepository struct {
+type PolicyRepository struct {
 	DB *gorm.DB
 }
 
-func NewInsuranceRepository(db *gorm.DB) *InsuranceRepository {
-	return &InsuranceRepository{DB: db}
+type InsuranceRepository = PolicyRepository
+
+func NewPolicyRepository(db *gorm.DB) *PolicyRepository {
+	return &PolicyRepository{DB: db}
 }
 
-func (r *InsuranceRepository) Create(req *models.InsuranceRequest) error {
+func NewInsuranceRepository(db *gorm.DB) *InsuranceRepository {
+	return NewPolicyRepository(db)
+}
+
+func (r *PolicyRepository) Create(req *models.PolicyRequest) error {
 	return r.DB.Create(req).Error
 }
 
-func (r *InsuranceRepository) GetAll(filters map[string]interface{}) ([]models.InsuranceRequest, error) {
-	var requests []models.InsuranceRequest
-	query := r.DB.Model(&models.InsuranceRequest{})
+func (r *PolicyRepository) GetAll(filters map[string]interface{}) ([]models.PolicyRequest, error) {
+	var requests []models.PolicyRequest
+	query := r.DB.Model(&models.PolicyRequest{})
 
 	sortOrder := "ASC"
 	if s, ok := filters["sort"]; ok && s == "stack" {
@@ -30,10 +36,10 @@ func (r *InsuranceRepository) GetAll(filters map[string]interface{}) ([]models.I
 	return requests, err
 }
 
-func (r *InsuranceRepository) UpdateStatus(id uint, status string) error {
-	return r.DB.Model(&models.InsuranceRequest{}).Where("id = ?", id).Update("status", status).Error
+func (r *PolicyRepository) UpdateStatus(id uint, status string) error {
+	return r.DB.Model(&models.PolicyRequest{}).Where("id = ?", id).Update("status", status).Error
 }
 
-func (r *InsuranceRepository) Delete(id uint) error {
-	return r.DB.Delete(&models.InsuranceRequest{}, id).Error
+func (r *PolicyRepository) Delete(id uint) error {
+	return r.DB.Delete(&models.PolicyRequest{}, id).Error
 }

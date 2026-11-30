@@ -8,16 +8,22 @@ import (
 	"github.com/mps/car-tax-backend/internal/repository"
 )
 
-type InsuranceHandler struct {
-	Repo *repository.InsuranceRepository
+type PolicyHandler struct {
+	Repo *repository.PolicyRepository
+}
+
+type InsuranceHandler = PolicyHandler
+
+func NewPolicyHandler(repo *repository.PolicyRepository) *PolicyHandler {
+	return &PolicyHandler{Repo: repo}
 }
 
 func NewInsuranceHandler(repo *repository.InsuranceRepository) *InsuranceHandler {
-	return &InsuranceHandler{Repo: repo}
+	return NewPolicyHandler(repo)
 }
 
-func (h *InsuranceHandler) SubmitInsuranceRequest(c *gin.Context) {
-	var input models.InsuranceRequest
+func (h *PolicyHandler) SubmitPolicyRequest(c *gin.Context) {
+	var input models.PolicyRequest
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -29,4 +35,8 @@ func (h *InsuranceHandler) SubmitInsuranceRequest(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusCreated, input)
+}
+
+func (h *PolicyHandler) SubmitInsuranceRequest(c *gin.Context) {
+	h.SubmitPolicyRequest(c)
 }

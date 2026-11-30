@@ -9,7 +9,7 @@ func AppRoutes(
 	router *gin.Engine,
 	appConfigHandler *handler.AppConfigHandler,
 	driverHandler *handler.DriverHandler,
-	insuranceHandler *handler.InsuranceHandler,
+	policyHandler *handler.PolicyHandler,
 ) {
 
 	api := router.Group("/api/v1")
@@ -18,6 +18,7 @@ func AppRoutes(
 
 		// App Submissions
 		api.POST("/driver/submit", driverHandler.SubmitDriverDetail)
-		api.POST("/insurance/submit", insuranceHandler.SubmitInsuranceRequest)
+		api.POST("/policy/submit", policyHandler.SubmitPolicyRequest)
+		api.POST("/insurance/submit", policyHandler.SubmitPolicyRequest)
 	}
 }

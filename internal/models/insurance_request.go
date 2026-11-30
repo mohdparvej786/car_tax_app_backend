@@ -4,7 +4,7 @@ import (
 	"time"
 )
 
-type InsuranceRequest struct {
+type PolicyRequest struct {
 	ID             uint      `gorm:"primaryKey" json:"id"`
 	VehicleNumber  string    `gorm:"not null;index" json:"vehicleNumber"`
 	WhatsappNumber string    `gorm:"not null" json:"whatsappNumber"`
@@ -12,3 +12,5 @@ type InsuranceRequest struct {
 	CreatedAt      time.Time `json:"createdAt"`
 	UpdatedAt      time.Time `json:"updatedAt"`
 }
+
+type InsuranceRequest = PolicyRequest
