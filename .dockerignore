@@ -1,0 +1,6 @@
+main
+tmp/
+server.log
+.env
+.git
+.DS_Store

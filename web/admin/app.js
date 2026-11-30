@@ -1,0 +1,545 @@
+const API_BASE = '/api/v1/admin';
+const contentArea = document.getElementById('content-area');
+const sectionTitle = document.getElementById('section-title');
+const sectionDesc = document.getElementById('section-desc');
+
+let currentSection = 'dashboard';
+let dateFilter = 'today';
+let sortMode = 'queue';
+let driverRequestsCache = [];
+let insuranceRequestsCache = [];
+let statesCache = [];
+let notificationPresets = [];
+let refreshInterval = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    console.log('Console Active');
+    showSection('dashboard');
+    startAutoRefresh();
+});
+
+// --- Core Navigation & UI ---
+
+async function showSection(section) {
+    console.log('Switching to section:', section);
+    currentSection = section;
+    document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+    const activeNav = document.getElementById(`nav-${section}`);
+    if (activeNav) activeNav.classList.add('active');
+
+    const meta = {
+        'dashboard': { title: 'Dashboard', desc: 'System overview and live health' },
+        'driver-requests': { title: 'Tax Requests', desc: 'Professional One-View Management' },
+        'insurance-requests': { title: 'Insurance Requests', desc: 'Vehicle insurance inquiries' },
+        'states': { title: 'States Master', desc: 'Manage geographical regions' },
+        'borders': { title: 'Border Master', desc: 'Entry points and checkposts' },
+        'capacity': { title: 'Seat Capacity', desc: 'Vehicle seating configurations' },
+        'tax': { title: 'Pricing Engine', desc: 'Configure tax rules per state/capacity' },
+        'notification-settings': { title: 'Notifications', desc: 'Manage message and image presets' },
+        'app-settings': { title: 'System Config', desc: 'Global application environment' }
+    };
+
+    sectionTitle.innerText = meta[section]?.title || 'Admin';
+    sectionDesc.innerText = meta[section]?.desc || '';
+
+    contentArea.innerHTML = `<div class="flex items-center justify-center h-64"><div class="animate-spin rounded-full h-12 w-12 border-[3px] border-blue-100 border-t-blue-600"></div></div>`;
+
+    try {
+        switch(section) {
+            case 'dashboard': await renderDashboard(); break;
+            case 'driver-requests': await renderDriverRequests(); break;
+            case 'insurance-requests': await renderInsuranceRequests(); break;
+            case 'states': await renderStates(); break;
+            case 'borders': await renderBorders(); break;
+            case 'capacity': await renderCapacity(); break;
+            case 'tax': await renderTaxRates(); break;
+            case 'notification-settings': await renderNotificationSettings(); break;
+            case 'app-settings': await renderAppSettings(); break;
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showToast('System Error', error.message, 'error');
+    }
+}
+
+function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('collapsed');
+}
+
+function startAutoRefresh() {
+    if (refreshInterval) clearInterval(refreshInterval);
+    refreshInterval = setInterval(() => {
+        if (['driver-requests', 'insurance-requests', 'dashboard'].includes(currentSection)) {
+            refreshData(true);
+        }
+    }, 30000);
+}
+
+function formatDateTime(isoString) {
+    const d = new Date(isoString);
+    const date = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
+    const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+    return { date, time };
+}
+
+function getFormattedDate(preset) {
+    const n = new Date();
+    if (preset === 'today') return n.toISOString().split('T')[0];
+    if (preset === 'yesterday') { const d = new Date(); d.setDate(d.getDate() - 1); return d.toISOString().split('T')[0]; }
+    return '';
+}
+
+function getActiveFilters() {
+    const f = {};
+    if (dateFilter === 'today') f.fromDate = getFormattedDate('today');
+    if (dateFilter === 'yesterday') { f.fromDate = getFormattedDate('yesterday'); f.toDate = getFormattedDate('yesterday'); }
+    if (dateFilter === 'this_week') { const d = new Date(); d.setDate(d.getDate() - 7); f.fromDate = d.toISOString().split('T')[0]; }
+    return f;
+}
+
+// --- Render Dashboard ---
+async function renderDashboard() {
+    const [dRes, iRes] = await Promise.all([
+        fetch(`${API_BASE}/requests/drivers?fromDate=${getFormattedDate('today')}`),
+        fetch(`${API_BASE}/requests/insurance`)
+    ]);
+    const drivers = await dRes.json();
+    const insurance = await iRes.json();
+    const revenue = (drivers || []).reduce((sum, r) => sum + r.totalPayment, 0);
+
+    contentArea.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+            <div class="card p-8 border-b-4 border-blue-500 hover:shadow-lg transition-all">
+                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Today Revenue</p>
+                <p class="text-3xl font-black text-slate-800 tracking-tight">₹${revenue.toLocaleString()}</p>
+            </div>
+            <div class="card p-8 border-b-4 border-indigo-500 hover:shadow-lg transition-all">
+                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Tax Requests</p>
+                <p class="text-3xl font-black text-slate-800 tracking-tight">${(drivers || []).length}</p>
+            </div>
+            <div class="card p-8 border-b-4 border-emerald-500 hover:shadow-lg transition-all">
+                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Inquiries</p>
+                <p class="text-3xl font-black text-slate-800 tracking-tight">${(insurance || []).length}</p>
+            </div>
+            <div class="card p-8 border-b-4 border-orange-500 hover:shadow-lg transition-all">
+                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">System Health</p>
+                <p class="text-lg font-black text-emerald-500 tracking-widest uppercase">Encrypted</p>
+            </div>
+        </div>
+    `;
+}
+
+// --- Driver & Insurance Main Lists ---
+
+async function renderDriverRequests() {
+    const filters = getActiveFilters();
+    filters.sort = sortMode;
+    const response = await fetch(`${API_BASE}/requests/drivers?${new URLSearchParams(filters)}`);
+    driverRequestsCache = await response.json();
+
+    contentArea.innerHTML = `
+        <div class="flex flex-col space-y-6">
+            <div class="card p-6 bg-white flex flex-wrap items-center justify-between gap-4 border-l-4 border-blue-600">
+                <div class="flex items-center space-x-2">
+                    ${['today', 'yesterday', 'this_week', 'all'].map(p => `<button onclick="setDateFilter('${p}')" class="filter-chip ${dateFilter === p ? 'active' : ''}">${p.toUpperCase()}</button>`).join('')}
+                </div>
+                <div class="flex bg-slate-100 p-1 rounded-xl">
+                    <button onclick="setSortMode('queue')" class="px-5 py-1.5 rounded-lg text-[10px] font-black transition-all ${sortMode === 'queue' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500'} uppercase">Queue</button>
+                    <button onclick="setSortMode('stack')" class="px-5 py-1.5 rounded-lg text-[10px] font-black transition-all ${sortMode === 'stack' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500'} uppercase">Stack</button>
+                </div>
+                <input id="searchVehicle" onkeyup="filterDriverTable()" type="text" placeholder="Quick Search..." class="px-5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold w-64 outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div class="card overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[1500px]">
+                        <thead class="bg-slate-50 border-b text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                            <tr>
+                                <th class="p-4 w-12 text-center">ID</th>
+                                <th class="p-4 w-32">Vehicle No</th>
+                                <th class="p-4 w-40">Visiting State</th>
+                                <th class="p-4 w-32">Border</th>
+                                <th class="p-4 w-16 text-center">Seats</th>
+                                <th class="p-4 w-32 text-center">Duration</th>
+                                <th class="p-4 w-56 text-center">Validity Range</th>
+                                <th class="p-4 w-40 text-center">Request Time</th>
+                                <th class="p-4 w-32 text-center">Whatsapp</th>
+                                <th class="p-4 w-24 text-center">Total</th>
+                                <th class="p-4 w-24 text-center">Status</th>
+                                <th class="p-4 w-40 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="driver-rows" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    `;
+    renderDriverRows(driverRequestsCache);
+}
+
+function renderDriverRows(data) {
+    const container = document.getElementById('driver-rows');
+    if (!container) return;
+    container.innerHTML = data.map(r => {
+        const created = formatDateTime(r.createdAt);
+        return `
+        <tr class="hover:bg-blue-50/20 text-[11px] font-bold text-slate-600">
+            <td class="p-4 text-center text-slate-300">#${r.id}</td>
+            <td class="p-4"><span class="copyable font-black text-slate-800" onclick="copyText('${r.vehicleNumber}')">${r.vehicleNumber}</span></td>
+            <td class="p-4 uppercase"><span class="copyable" onclick="copyText('${r.visitingState}')">${r.visitingState}</span></td>
+            <td class="p-4 uppercase"><span class="copyable" onclick="copyText('${r.entryBorder}')">${r.entryBorder}</span></td>
+            <td class="p-4 text-center font-black text-slate-400">${r.seatCapacity}S</td>
+            <td class="p-4 text-center font-black text-slate-500 uppercase">${r.taxDuration}</td>
+            <td class="p-4">
+                 <div class="flex flex-col text-[8px] uppercase tracking-tighter text-slate-300 font-black">
+                    <div class="flex justify-between px-1 mb-0.5"><span>From</span> <span>To</span></div>
+                    <div class="flex items-center justify-between bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100 text-[10px] font-black text-slate-500">
+                        <span class="copyable" onclick="copyText('${new Date(r.taxFromDate).toLocaleDateString()}')">${new Date(r.taxFromDate).toLocaleDateString()}</span>
+                        <i class="fas fa-caret-right text-slate-200"></i>
+                        <span class="copyable" onclick="copyText('${new Date(r.taxToDate).toLocaleDateString()}')">${new Date(r.taxToDate).toLocaleDateString()}</span>
+                    </div>
+                 </div>
+            </td>
+            <td class="p-4 text-center">
+                <p class="text-slate-800 font-black">${created.date}</p>
+                <p class="text-[9px] font-black text-slate-400 uppercase tracking-tighter">${created.time}</p>
+            </td>
+            <td class="p-4 text-center"><span class="copyable text-emerald-600 font-black bg-emerald-50 px-3 py-1 rounded-lg border border-emerald-100" onclick="copyText('${r.whatsappNumber}')"><i class="fab fa-whatsapp"></i> ${r.whatsappNumber}</span></td>
+            <td class="p-4 text-center font-black text-blue-600">₹${r.totalPayment}</td>
+            <td class="p-4 text-center"><span class="status-pill ${getStatusStyle(r.paymentStatus)}">${r.paymentStatus}</span></td>
+            <td class="p-4 text-right">
+                <div class="flex justify-end space-x-1">
+                    <button onclick="openNotificationModal('${r.vehicleNumber}')" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all shadow-sm"><i class="fas fa-paper-plane text-[10px]"></i></button>
+                    <button onclick="openUploadModal(${r.id}, 'tax')" class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-emerald-600 hover:text-white transition-all ${r.hasPdf ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : ''}"><i class="fas fa-file-arrow-up text-[11px]"></i></button>
+                    ${r.hasPdf ? `
+                        <button onclick="downloadPDF(${r.id}, 'tax')" class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100 hover:bg-indigo-600 hover:text-white transition-all"><i class="fas fa-download text-[11px]"></i></button>
+                        <button onclick="copyPDFLink(${r.id}, 'tax')" class="w-8 h-8 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center border border-pink-100 hover:bg-pink-600 hover:text-white transition-all"><i class="fas fa-link text-[11px]"></i></button>
+                    ` : ''}
+                    <button onclick="deleteDriverRequest(${r.id})" class="w-8 h-8 rounded-xl bg-slate-100 text-rose-500 flex items-center justify-center hover:bg-rose-600 hover:text-white transition-all border border-rose-50"><i class="fas fa-trash-can text-[11px]"></i></button>
+                </div>
+            </td>
+        </tr>
+    `; }).join('');
+}
+
+async function renderInsuranceRequests() {
+    const response = await fetch(`${API_BASE}/requests/insurance?sort=${sortMode}`);
+    insuranceRequestsCache = await response.json();
+
+    contentArea.innerHTML = `
+        <div class="card overflow-hidden">
+            <div class="p-6 bg-slate-50 border-b flex justify-between items-center">
+                <div class="flex items-center space-x-4">
+                    <h3 class="font-black text-slate-800 text-xs uppercase tracking-widest">Insurance Stream</h3>
+                    <div class="flex bg-slate-200 p-1 rounded-xl">
+                        <button onclick="setSortMode('queue')" class="px-5 py-1.5 rounded-lg text-[10px] font-black transition-all ${sortMode === 'queue' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500'} uppercase">Queue</button>
+                        <button onclick="setSortMode('stack')" class="px-5 py-1.5 rounded-lg text-[10px] font-black transition-all ${sortMode === 'stack' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500'} uppercase">Stack</button>
+                    </div>
+                </div>
+                <input id="searchIns" onkeyup="filterInsTable()" type="text" placeholder="Quick find..." class="px-5 py-2.5 bg-white border rounded-2xl text-xs font-bold w-64 outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-slate-50 border-b text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                    <tr><th class="p-6 w-16 text-center">ID</th><th class="p-6">Vehicle No</th><th class="p-6">Contact Info</th><th class="p-6 text-center">Request Time</th><th class="p-6 text-right">Actions</th></tr>
+                </thead>
+                <tbody id="ins-rows" class="divide-y divide-slate-100"></tbody>
+            </table>
+        </div>
+    `;
+    renderInsRows(insuranceRequestsCache);
+}
+
+function renderInsRows(data) {
+    const container = document.getElementById('ins-rows');
+    if (!container) return;
+    container.innerHTML = data.map(r => {
+        const created = formatDateTime(r.createdAt);
+        return `
+        <tr class="hover:bg-emerald-50/20 font-bold text-slate-600 text-xs">
+            <td class="p-6 text-center text-slate-300">#${r.id}</td>
+            <td class="p-6"><span class="copyable font-black text-slate-800 text-sm" onclick="copyText('${r.vehicleNumber}')">${r.vehicleNumber}</span></td>
+            <td class="p-6"><span class="copyable text-emerald-600 font-black bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-100" onclick="copyText('${r.whatsappNumber}')"><i class="fab fa-whatsapp"></i> ${r.whatsappNumber}</span></td>
+            <td class="p-6 text-center">
+                <p class="text-slate-700 font-black">${created.date}</p>
+                <p class="text-[9px] font-black text-slate-400 uppercase tracking-tighter">${created.time}</p>
+            </td>
+            <td class="p-6 text-right">
+                <div class="flex justify-end space-x-1">
+                    <button onclick="openNotificationModal('${r.vehicleNumber}')" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all shadow-sm"><i class="fas fa-paper-plane text-[10px]"></i></button>
+                    <button onclick="openUploadModal(${r.id}, 'ins')" class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center hover:bg-emerald-600 hover:text-white transition-all ${r.hasPdf ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : ''}"><i class="fas fa-file-upload text-[11px]"></i></button>
+                    <button onclick="deleteInsuranceRequest(${r.id})" class="w-8 h-8 rounded-xl bg-slate-100 text-rose-500 flex items-center justify-center hover:bg-rose-600 hover:text-white transition-all border border-rose-50"><i class="fas fa-trash text-[11px]"></i></button>
+                </div>
+            </td>
+        </tr>
+    `; }).join('');
+}
+
+// --- Notification System ---
+
+async function renderNotificationSettings() {
+    const res = await fetch(`${API_BASE}/notifications/presets`);
+    notificationPresets = await res.json();
+    contentArea.innerHTML = `
+        <div class="card p-8"><div class="flex justify-between items-center mb-10 border-b pb-6"><h3 class="font-black text-slate-800 uppercase text-xs">Push Templates</h3><button onclick="openAddPresetModal()" class="bg-blue-600 text-white px-8 py-3 rounded-2xl font-black text-[10px] uppercase shadow-xl">New Template</button></div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            ${notificationPresets.map(p => `
+                <div class="p-6 bg-slate-50 rounded-3xl border border-slate-100 relative group hover:bg-white hover:shadow-xl transition-all">
+                    ${p.isDefault ? `<span class="absolute -top-2 -right-2 bg-emerald-500 text-white text-[8px] font-black px-3 py-1 rounded-full shadow-lg border-2 border-white">DEFAULT</span>` : ''}
+                    <p class="text-[9px] font-black text-blue-500 uppercase mb-2 tracking-widest">${p.title}</p>
+                    <p class="text-xs font-bold text-slate-700 line-clamp-3 mb-6">${p.message}</p>
+                    ${p.imageUrl ? `<img src="${p.imageUrl}" class="w-full h-32 object-cover rounded-xl mb-6 border border-slate-100">` : ''}
+                    <div class="flex justify-end space-x-1"><button onclick='openEditPresetModal(${JSON.stringify(p)})' class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fas fa-pen text-[9px]"></i></button><button onclick="deletePreset(${p.id})" class="w-8 h-8 rounded-xl bg-rose-50 text-red-400 flex items-center justify-center"><i class="fas fa-trash text-[9px]"></i></button></div>
+                </div>
+            `).join('')}
+        </div></div>
+    `;
+}
+
+function openNotificationModal(recipient) {
+    const def = notificationPresets.find(p => p.isDefault) || { title: '', message: '', imageUrl: '' };
+    showModal(`
+        <div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter">PUSH NOTIF: ${recipient}</h3>
+            <div class="space-y-6">
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1 tracking-widest">Select Template</label><select onchange="applyPreset(this.value)" class="w-full px-5 py-3 border rounded-2xl font-black text-xs uppercase outline-none"><option value="">MANUAL BROADCAST</option>${notificationPresets.map(p => `<option value="${p.id}">${p.title}</option>`).join('')}</select></div>
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Title</label><input id="notifTitle" type="text" value="${def.title}" class="w-full px-5 py-3 bg-slate-50 border rounded-2xl font-black text-sm"></div>
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Message</label><textarea id="notifMsg" rows="3" class="w-full px-5 py-3 bg-slate-50 border rounded-2xl font-black text-sm resize-none">${def.message}</textarea></div>
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Image URL</label><input id="notifImage" type="text" value="${def.imageUrl}" class="w-full px-5 py-3 bg-slate-50 border rounded-2xl font-bold text-xs"></div>
+                <div class="flex justify-end pt-6"><button onclick="sendPush('${recipient}')" class="bg-blue-600 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase tracking-widest shadow-2xl">Broadcast now</button></div>
+            </div>
+        </div>
+    `);
+}
+
+function applyPreset(id) {
+    const p = notificationPresets.find(x => x.id == id); if (!p) return;
+    document.getElementById('notifTitle').value = p.title;
+    document.getElementById('notifMsg').value = p.message;
+    document.getElementById('notifImage').value = p.imageUrl;
+}
+
+async function sendPush(recipient) {
+    const data = { recipientId: recipient, title: document.getElementById('notifTitle').value, message: document.getElementById('notifMsg').value, imageUrl: document.getElementById('notifImage').value };
+    await fetch(`${API_BASE}/notifications/send`, { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'application/json' } });
+    closeModal(); showToast('DISPATCHED', 'Cloud node received push for ' + recipient, 'success');
+}
+
+// --- App Config (Switch Logic) ---
+
+async function renderAppSettings() {
+    const res = await fetch(`${API_BASE}/settings`); const s = await res.json();
+    contentArea.innerHTML = `
+        <div class="max-w-4xl card p-10 relative border-t-8 ${s.AppOnOffFunction === 'on' ? 'border-emerald-500' : 'border-rose-500'}">
+            <div class="flex items-center justify-between mb-12 border-b pb-8">
+                <div><h3 class="text-2xl font-black text-slate-800 tracking-tight">APP ENVIRONMENT</h3><p class="text-xs text-slate-400 font-bold uppercase tracking-widest">System Control Hub</p></div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-[10px] font-black uppercase tracking-[0.2em] ${s.AppOnOffFunction === 'on' ? 'text-emerald-500' : 'text-rose-500'}">${s.AppOnOffFunction.toUpperCase()}</span>
+                    <label class="switch"><input type="checkbox" id="appStatusToggle" ${s.AppOnOffFunction === 'on' ? 'checked' : ''} onchange="handleToggleChange(this)"><span class="slider"></span></label>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-10 mb-10">
+                <div><label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Live Version</label><input id="appV" type="text" value="${s.AppVersion}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black text-slate-700 outline-none"></div>
+                <div><label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Fixed Charge (₹)</label><input id="appFee" type="text" value="${s.AppChargeFee}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black text-slate-700 outline-none"></div>
+                <div><label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Gateway %</label><input id="pgFee" type="text" value="${s.PaymentGatewayFee}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black text-slate-700 outline-none"></div>
+                <div><label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">GST Application %</label><input id="gst" type="text" value="${s.GST}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black text-slate-700 outline-none"></div>
+            </div>
+            <div class="mb-10"><label class="text-[9px] font-black text-rose-500 uppercase tracking-widest ml-1 text-rose-500/80">Maintenance Reason (Displayed in App)</label><textarea id="appReason" rows="3" class="w-full px-6 py-5 bg-slate-50 border-2 border-rose-50 rounded-3xl font-black text-slate-600 resize-none mt-2 outline-none">${s.AppOffReason}</textarea></div>
+            <div class="flex justify-end"><button onclick="saveSettings()" class="bg-slate-900 text-white px-16 py-5 rounded-3xl font-black text-[11px] tracking-widest uppercase shadow-2xl hover:bg-blue-600 transition-all">Update Cloud Config</button></div>
+        </div>
+    `;
+}
+
+function handleToggleChange(el) { const status = el.checked ? 'on' : 'off'; showToast('ENV UPDATE', `Setting server to ${status.toUpperCase()} mode`, 'info'); saveSettings(status); }
+
+async function saveSettings(forcedStatus = null) {
+    const status = forcedStatus || (document.getElementById('appStatusToggle')?.checked ? 'on' : 'off');
+    const data = { appVersion: document.getElementById('appV').value, appChargeFee: document.getElementById('appFee').value, paymentGatewayFee: document.getElementById('pgFee').value, gst: document.getElementById('gst').value, appOffReason: document.getElementById('appReason').value, appOnOffFunction: status };
+    const res = await fetch(`${API_BASE}/settings`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    if (res.ok) { showToast('SUCCESS', 'Cloud config persistent', 'success'); if (!forcedStatus) renderAppSettings(); }
+}
+
+// --- Master Data (States, Borders, Capacity) ---
+
+async function renderStates() {
+    const res = await fetch(`${API_BASE}/states`);
+    statesCache = await res.json();
+    contentArea.innerHTML = `
+        <div class="card p-8"><div class="flex justify-between items-center mb-10 border-b pb-6"><h3 class="font-black text-slate-800 uppercase text-xs tracking-widest">Global Region Master</h3><button onclick="openAddStateModal()" class="bg-blue-600 text-white px-8 py-3 rounded-2xl font-black text-[10px] uppercase shadow-xl tracking-widest">New State</button></div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            ${statesCache.map(s => `
+                <div class="p-6 bg-slate-50 rounded-3xl border group hover:bg-white hover:shadow-xl transition-all duration-300">
+                    <div class="flex justify-between items-start mb-4 text-[9px] font-black text-slate-300">ORDER ${s.DisplayOrder} <div class="flex space-x-1 opacity-0 group-hover:opacity-100 transition-opacity"><button onclick='openEditStateModal(${s.ID})' class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all"><i class="fas fa-pen"></i></button><button onclick="deleteState(${s.ID})" class="text-rose-500 hover:bg-rose-50 w-8 h-8 rounded-xl flex items-center justify-center border border-rose-50"><i class="fas fa-trash"></i></button></div></div>
+                    <p class="text-sm font-black text-slate-800 uppercase tracking-tight">${s.StateName}</p>
+                </div>
+            `).join('')}
+        </div></div>
+    `;
+}
+
+function openAddStateModal() { showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter">Register New Region</h3><div class="space-y-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">State name</label><input id="modStateName" type="text" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black outline-none"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Display Priority</label><input id="modStateOrder" type="number" value="1" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black outline-none"></div><div class="flex justify-end pt-4"><button onclick="submitNewState()" class="bg-blue-600 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase shadow-2xl tracking-widest">Commit node</button></div></div></div>`); }
+async function submitNewState() { const name = document.getElementById('modStateName').value.toUpperCase(); const ord = parseInt(document.getElementById('modStateOrder').value); const res = await fetch(`${API_BASE}/states`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stateName: name, displayOrder: ord }) }); if (res.ok) { closeModal(); renderStates(); showToast('SUCCESS', 'State committed', 'success'); } }
+function openEditStateModal(id) {
+    const s = statesCache.find(x => x.ID === id); if(!s) return;
+    showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase">Modify State: ${s.StateName}</h3><div class="space-y-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Update name</label><input id="editStateName" type="text" value="${s.StateName}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-bold"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Priority</label><input id="editStateOrder" type="number" value="${s.DisplayOrder}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-bold"></div><div class="flex justify-end pt-4"><button onclick="updateState(${id})" class="bg-blue-600 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase">Commit Sync</button></div></div></div>`);
+}
+async function updateState(id) { const name = document.getElementById('editStateName').value.toUpperCase(); const ord = parseInt(document.getElementById('editStateOrder').value); await fetch(`${API_BASE}/states/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stateName: name, displayOrder: ord }) }); closeModal(); renderStates(); }
+
+async function renderBorders() {
+    if (statesCache.length === 0) { const res = await fetch(`${API_BASE}/states`); statesCache = await res.json(); }
+    contentArea.innerHTML = `<div class="card p-8"><div class="flex items-center space-x-6 mb-10 border-b pb-6"><h3 class="font-black uppercase text-[10px] tracking-widest mr-4">Entry Master</h3><select id="stateSelect" onchange="loadStateBorders(this.value)" class="bg-slate-50 border px-6 py-3 rounded-2xl text-[10px] font-black uppercase outline-none focus:ring-4 focus:ring-blue-100"><option value="">SELECT TARGET STATE</option>${statesCache.map(s => `<option value="${s.ID}">${s.StateName}</option>`).join('')}</select><button onclick="openAddBorderModal()" class="bg-slate-900 text-white px-8 py-3 rounded-2xl font-black text-[10px] uppercase shadow-xl">New Border</button></div><div id="border-data-container" class="text-center text-slate-300 py-20 font-black text-[10px] tracking-widest uppercase italic">Select region above</div></div>`;
+}
+
+function openAddBorderModal() {
+    const sId = document.getElementById('stateSelect').value; if(!sId) return showToast('ERROR', 'Region context required', 'error');
+    showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter text-slate-800">New entry point registration</h3><div class="space-y-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Checkpost Label</label><input id="modBorderName" type="text" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black outline-none focus:ring-4 focus:ring-slate-100"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Display Priority</label><input id="modBorderOrder" type="number" value="0" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black outline-none"></div><div class="flex justify-end pt-4"><button onclick="submitNewBorder(${sId})" class="bg-slate-900 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase shadow-2xl tracking-widest">Register Point</button></div></div></div>`);
+}
+
+async function loadStateBorders(id) {
+    if (!id) return; const res = await fetch(`${API_BASE}/borders?stateId=${id}`); const data = await res.json();
+    const container = document.getElementById('border-data-container'); container.className = "card overflow-hidden border-none";
+    container.innerHTML = `<table class="w-full text-left"><thead class="bg-slate-50 border-b text-[9px] font-black text-slate-400 uppercase tracking-widest"><tr><th class="p-6 w-20 text-center">ORDER</th><th class="p-6">BORDER POINT NAME</th><th class="p-6 text-right">ACTIONS</th></tr></thead><tbody class="divide-y">${data.map(b => `<tr class="hover:bg-slate-50 font-bold text-xs"><td class="p-6 text-center text-slate-300">${b.DisplayOrder}</td><td class="p-6 uppercase text-slate-800 font-black">${b.BorderName}</td><td class="p-6 text-right"><div class="flex justify-end space-x-1"><button onclick='openEditBorderModal(${JSON.stringify(b)})' class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all"><i class="fas fa-pen"></i></button><button onclick="deleteBorder(${b.ID})" class="text-rose-500 hover:bg-rose-50 w-7 h-7 rounded-lg transition-colors flex items-center justify-center border border-rose-50"><i class="fas fa-trash-can"></i></button></div></td></tr>`).join('')}</tbody></table>`;
+}
+
+function openEditBorderModal(b) {
+    showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase text-slate-800 tracking-tighter">Edit Border: ${b.BorderName}</h3><div class="space-y-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Update Name</label><input id="editBorderName" type="text" value="${b.BorderName}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black outline-none"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Priority</label><input id="editBorderOrder" type="number" value="${b.DisplayOrder}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black outline-none"></div><div class="flex justify-end pt-4"><button onclick="updateBorder(${b.ID})" class="bg-slate-900 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase tracking-widest">Synchronize</button></div></div></div>`);
+}
+
+async function updateBorder(id) { const name = document.getElementById('editBorderName').value; const ord = parseInt(document.getElementById('editBorderOrder').value); const sId = document.getElementById('stateSelect').value; await fetch(`${API_BASE}/borders/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ borderName: name, displayOrder: ord, isActive: true }) }); closeModal(); loadStateBorders(sId); showToast('SUCCESS', 'Checkpost modified', 'success'); }
+
+async function renderCapacity() {
+    if (statesCache.length === 0) { const res = await fetch(`${API_BASE}/states`); statesCache = await res.json(); }
+    contentArea.innerHTML = `<div class="card p-8"><div class="flex items-center space-x-6 mb-10 border-b pb-6"><h3 class="font-black uppercase text-[10px] tracking-widest mr-4 text-indigo-600">Seating levels</h3><select id="stateSelect" onchange="loadStateCapacities(this.value)" class="bg-slate-50 border px-6 py-3 rounded-2xl text-[10px] font-black uppercase outline-none focus:ring-4 focus:ring-indigo-100"><option value="">SELECT TARGET STATE</option>${statesCache.map(s => `<option value="${s.ID}">${s.StateName}</option>`).join('')}</select><button onclick="openAddCapacityModal()" class="bg-indigo-600 text-white px-8 py-3 rounded-2xl font-black text-[10px] uppercase shadow-xl shadow-indigo-100">Deploy Config</button></div><div id="capacity-data-container" class="text-center text-slate-300 py-20 font-black text-[10px] tracking-widest uppercase italic">Select region above</div></div>`;
+}
+
+function openAddCapacityModal() {
+    const sId = document.getElementById('stateSelect').value; if(!sId) return showToast('ERROR', 'Select a state first', 'error');
+    showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter">Deploy Seating Option</h3><div class="space-y-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1 tracking-widest">Label (e.g. 7 Seater)</label><input id="modCapName" type="text" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black text-slate-700 outline-none"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1 tracking-widest">Priority order</label><input id="modCapOrder" type="number" value="1" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black outline-none"></div><div class="flex justify-end pt-4"><button onclick="submitNewCapacity(${sId})" class="bg-indigo-600 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase tracking-widest shadow-2xl">Commit Config</button></div></div></div>`);
+}
+
+async function loadStateCapacities(id) {
+    if (!id) return; const res = await fetch(`${API_BASE}/capacities?stateId=${id}`); const data = await res.json();
+    const container = document.getElementById('capacity-data-container'); container.className = "card overflow-hidden border-none";
+    container.innerHTML = `<table class="w-full text-left"><thead class="bg-slate-50 border-b text-[9px] font-black text-slate-400 uppercase tracking-widest"><tr><th class="p-6 w-20 text-center">ORDER</th><th class="p-6">CONFIGURATION</th><th class="p-6 text-right">ACTIONS</th></tr></thead><tbody class="divide-y">${data.map(c => `<tr class="hover:bg-slate-50 font-bold text-xs"><td class="p-6 text-center text-slate-300">${c.DisplayOrder}</td><td class="p-6 uppercase text-slate-800 font-black">${c.SeatCapacityName}</td><td class="p-6 text-right"><div class="flex justify-end space-x-1"><button onclick='openEditCapacityModal(${JSON.stringify(c)})' class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center hover:bg-indigo-600 hover:text-white transition-all"><i class="fas fa-pen"></i></button><button onclick="deleteCapacity(${c.ID})" class="text-rose-500 hover:bg-rose-50 w-7 h-7 rounded-lg flex items-center justify-center border border-rose-50"><i class="fas fa-trash-can"></i></button></div></td></tr>`).join('')}</tbody></table>`;
+}
+
+function openEditCapacityModal(c) {
+    showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase text-indigo-600 tracking-tighter">Modify seating: ${c.SeatCapacityName}</h3><div class="space-y-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Label</label><input id="editCapName" type="text" value="${c.SeatCapacityName}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black text-slate-700 outline-none"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Priority</label><input id="editCapOrder" type="number" value="${c.DisplayOrder}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black outline-none"></div><div class="flex justify-end pt-4"><button onclick="updateCapacity(${c.ID})" class="bg-indigo-600 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase">Commit Changes</button></div></div></div>`);
+}
+async function updateCapacity(id) { const name = document.getElementById('editCapName').value; const ord = parseInt(document.getElementById('editCapOrder').value); const sId = document.getElementById('stateSelect').value; await fetch(`${API_BASE}/capacities/${id}/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ seatCapacityName: name, displayOrder: ord, isActive: true }) }); closeModal(); loadStateCapacities(sId); showToast('SUCCESS', 'Master node updated', 'success'); }
+
+// --- Pricing Engine & Tax Rates ---
+
+async function renderTaxRates() {
+    const res = await fetch(`${API_BASE}/states`); const states = await res.json();
+    contentArea.innerHTML = `<div class="card p-8 border-l-8 border-blue-600"><div class="flex items-center space-x-4 mb-10 border-b pb-6"><h3 class="font-black uppercase text-[10px] mr-8 text-blue-600 tracking-widest">Dynamic Pricing Node</h3><select id="taxStateSelect" onchange="loadCapacitiesForTax(this.value)" class="bg-slate-50 border px-6 py-3 rounded-2xl text-[10px] font-black outline-none uppercase"><option value="">SELECT STATE</option>${states.map(s => `<option value="${s.ID}">${s.StateName}</option>`).join('')}</select><select id="taxCapSelect" onchange="loadTaxTable()" class="bg-slate-50 border px-6 py-3 rounded-2xl text-[10px] font-black outline-none uppercase"><option value="">Select Capacity</option></select><button id="btnAddPricing" onclick="openAddPricingRuleModal()" class="hidden bg-blue-600 text-white px-8 py-3 rounded-2xl font-black text-[10px] uppercase shadow-xl ml-auto">Add Pricing Rule</button></div><div id="tax-rates-container" class="py-20 text-center text-slate-300 font-black text-[10px] uppercase tracking-[0.3em] italic">Parameters required for engine</div></div>`;
+}
+
+async function loadCapacitiesForTax(id) {
+    const res = await fetch(`${API_BASE}/capacities?stateId=${id}`); const data = await res.json();
+    document.getElementById('taxCapSelect').innerHTML = '<option value="">SELECT CAPACITY</option>' + data.map(c => `<option value="${c.ID}">${c.SeatCapacityName}</option>`).join('');
+    document.getElementById('btnAddPricing').classList.add('hidden');
+}
+
+async function loadTaxTable() {
+    const sId = document.getElementById('taxStateSelect').value; const cId = document.getElementById('taxCapSelect').value;
+    if (!sId || !cId) return;
+    document.getElementById('btnAddPricing').classList.remove('hidden');
+    const container = document.getElementById('tax-rates-container');
+    const res = await fetch(`${API_BASE}/tax/rates?stateId=${sId}&capacityId=${cId}`);
+    const rates = await res.json();
+    container.className = "card overflow-hidden border-none";
+    container.innerHTML = `<table class="w-full text-left"><thead class="bg-slate-50 border-b text-[9px] font-black text-slate-400 uppercase tracking-widest"><tr><th class="p-6 w-16 text-center">ORDER</th><th class="p-6">DURATION LABEL</th><th class="p-6 text-center">DAYS</th><th class="p-6">TOTAL RATE</th><th class="p-6 text-right">ACTION</th></tr></thead><tbody class="divide-y">${rates.map(r => `<tr class="hover:bg-slate-50 font-bold text-xs"><td class="p-6 text-center text-slate-300">${r.displayOrder}</td><td class="p-6 uppercase font-black text-slate-800">${r.durationName}</td><td class="p-6 text-center">${r.totalDays} Days</td><td class="p-6 font-black text-blue-600 uppercase">₹${r.totalPayment}</td><td class="p-6 text-right"><div class="flex justify-end space-x-1"><button onclick='openEditPricingModal(${JSON.stringify(r)})' class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all"><i class="fas fa-pen"></i></button><button onclick="deletePricingRule(${r.id})" class="w-8 h-8 rounded-xl bg-rose-50 text-red-500 flex items-center justify-center hover:bg-rose-600 hover:text-white transition-all"><i class="fas fa-trash-can"></i></button></div></td></tr>`).join('')}</tbody></table>`;
+}
+
+function openAddPricingRuleModal() {
+    const sId = document.getElementById('taxStateSelect').value;
+    const cId = document.getElementById('taxCapSelect').value;
+    showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter">NEW PRICING RULE</h3><div class="space-y-6"><div class="grid grid-cols-2 gap-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Name</label><input id="ruleName" type="text" placeholder="e.g. 7 DAYS" class="w-full px-5 py-4 bg-slate-50 border rounded-3xl font-bold"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Days</label><input id="ruleDays" type="number" value="1" class="w-full px-5 py-4 bg-slate-50 border rounded-3xl font-bold"></div></div><div class="grid grid-cols-2 gap-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Total Payment (₹)</label><input id="rulePay" type="text" class="w-full px-5 py-4 bg-slate-50 border rounded-3xl font-bold"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Order</label><input id="ruleOrder" type="number" value="1" class="w-full px-5 py-4 bg-slate-50 border rounded-3xl font-bold"></div></div><div class="flex justify-end pt-6"><button onclick="savePricingRule(${sId}, ${cId}, 0)" class="bg-blue-600 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase tracking-widest shadow-2xl">Deploy rule</button></div></div></div>`);
+}
+
+function openEditPricingModal(r) {
+    showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase">Update Rule: ${r.durationName}</h3><div class="space-y-6"><div class="grid grid-cols-2 gap-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Duration Label</label><input id="ruleName" type="text" value="${r.durationName}" class="w-full px-5 py-4 bg-slate-50 border rounded-3xl font-bold"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Days</label><input id="ruleDays" type="number" value="${r.totalDays}" class="w-full px-5 py-4 bg-slate-50 border rounded-3xl font-bold"></div></div><div class="grid grid-cols-2 gap-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Payment (₹)</label><input id="rulePay" type="text" value="${r.totalPayment}" class="w-full px-5 py-4 bg-slate-50 border rounded-3xl font-bold"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Display Order</label><input id="ruleOrder" type="number" value="${r.displayOrder}" class="w-full px-5 py-4 bg-slate-50 border rounded-3xl font-bold"></div></div><div class="flex justify-end pt-6"><button onclick="savePricingRule(${r.stateId}, ${r.seatCapacityId}, ${r.id})" class="bg-blue-600 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase tracking-widest shadow-2xl">Sync Changes</button></div></div></div>`);
+}
+
+async function savePricingRule(sId, cId, id) {
+    const data = { id, stateId: parseInt(sId), seatCapacityId: parseInt(cId), durationName: document.getElementById('ruleName').value.toUpperCase(), totalDays: parseInt(document.getElementById('ruleDays').value), totalPayment: document.getElementById('rulePay').value, displayOrder: parseInt(document.getElementById('ruleOrder').value), isActive: true };
+    await fetch(`${API_BASE}/tax/rates`, { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'application/json' } });
+    closeModal(); loadTaxTable(); showToast('SYNCHRONIZED', 'Pricing engine updated', 'success');
+}
+
+async function deletePricingRule(id) {
+    if (!confirm('DELETE PRICING RULE?')) return;
+    await fetch(`${API_BASE}/tax/rates/${id}`, { method: 'DELETE' });
+    loadTaxTable(); showToast('PURGED', 'Rule removed', 'success');
+}
+
+// --- Logic Helpers ---
+
+function setSortMode(mode) { sortMode = mode; showSection(currentSection); }
+function setDateFilter(filter) { dateFilter = filter; showSection(currentSection); }
+
+function filterDriverTable() {
+    const q = document.getElementById('searchVehicle').value.toUpperCase();
+    const filtered = driverRequestsCache.filter(r => r.vehicleNumber.toUpperCase().includes(q) || r.visitingState.toUpperCase().includes(q));
+    renderDriverRows(filtered);
+}
+function filterInsTable() {
+    const q = document.getElementById('searchIns').value.toUpperCase();
+    const filtered = insuranceRequestsCache.filter(r => r.vehicleNumber.toUpperCase().includes(q));
+    renderInsRows(filtered);
+}
+
+function copyText(t) { navigator.clipboard.writeText(t).then(() => showToast('COPIED!', t, 'success')); }
+
+function refreshData(isSilent = false) {
+    showSection(currentSection);
+    if (!isSilent) showToast('SYNC SUCCESS', 'Live operations stream refreshed', 'success');
+}
+
+// --- Global UI Components ---
+
+function showToast(title, text, type = 'success') {
+    const t = document.getElementById('toast'); document.getElementById('toast-title').innerText = title; document.getElementById('toast-text').innerText = text;
+    const styles = { 'success': 'border-emerald-500 text-emerald-500', 'error': 'border-rose-500 text-rose-500', 'info': 'border-blue-500 text-blue-500' };
+    document.getElementById('toast-body').className = `bg-white px-6 py-4 rounded-3xl shadow-2xl flex items-center space-x-4 border-l-8 ${styles[type] || styles.success}`;
+    t.classList.remove('translate-x-80', 'opacity-0'); setTimeout(() => t.classList.add('translate-x-80', 'opacity-0'), 4000);
+}
+
+function showModal(html) { document.getElementById('modal-body').innerHTML = html; document.getElementById('modal-container').classList.remove('hidden'); document.getElementById('modal-container').classList.add('flex'); document.body.classList.add('overflow-hidden'); }
+function closeModal() { document.getElementById('modal-container').classList.add('hidden'); document.getElementById('modal-container').classList.remove('flex'); document.body.classList.remove('overflow-hidden'); }
+
+function getStatusStyle(s) { return s === 'SUCCESS' ? 'bg-green-50 text-green-600 border-green-100' : (s === 'PENDING' ? 'bg-amber-50 text-amber-600 border-amber-100' : 'bg-rose-50 text-red-600 border-rose-100'); }
+
+// --- Specific Node Operations ---
+
+async function deleteDriverRequest(id) { if(confirm('Purge record?')) { await fetch(`${API_BASE}/requests/drivers/${id}`, { method: 'DELETE' }); renderDriverRequests(); } }
+async function deleteInsuranceRequest(id) { if(confirm('Erase inquiry?')) { await fetch(`${API_BASE}/requests/insurance/${id}`, { method: 'DELETE' }); renderInsuranceRequests(); } }
+async function deleteState(id) { if(confirm('ERASE STATE MASTER?')) { await fetch(`${API_BASE}/states/${id}`, { method: 'DELETE' }); renderStates(); } }
+async function deleteBorder(id) { if(confirm('Purge point?')) { await fetch(`${API_BASE}/borders/${id}`, { method: 'DELETE' }); loadStateBorders(document.getElementById('stateSelect').value); } }
+async function deleteCapacity(id) { if(confirm('Purge config?')) { await fetch(`${API_BASE}/capacities/${id}`, { method: 'DELETE' }); loadStateCapacities(document.getElementById('stateSelect').value); } }
+
+async function submitNewBorder(sId) { const name = document.getElementById('modBorderName').value; const ord = parseInt(document.getElementById('modBorderOrder').value); await fetch(`${API_BASE}/borders`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stateId: parseInt(sId), borderName: name, displayOrder: ord }) }); closeModal(); loadStateBorders(sId); }
+async function submitNewCapacity(sId) { const name = document.getElementById('modCapName').value; const ord = parseInt(document.getElementById('modCapOrder').value); await fetch(`${API_BASE}/capacities`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stateId: parseInt(sId), seatCapacityName: name, displayOrder: ord }) }); closeModal(); loadStateCapacities(sId); }
+
+// --- PDF Logic ---
+
+let activeUploadId = null; let activeUploadType = '';
+function openUploadModal(id, type) { activeUploadId = id; activeUploadType = type; document.getElementById('pdf-upload-input').click(); }
+document.getElementById('pdf-upload-input').addEventListener('change', async function(e) {
+    if (!e.target.files.length) return;
+    const formData = new FormData(); formData.append('pdf', e.target.files[0]);
+    const endpoint = activeUploadType === 'tax' ? `drivers/${activeUploadId}/upload-pdf` : `insurance/${activeUploadId}/upload-pdf`;
+    showToast('UPLOADING', 'Linking document node...', 'info');
+    try {
+        const res = await fetch(`${API_BASE}/requests/${endpoint}`, { method: 'POST', body: formData });
+        if (res.ok) { showToast('SUCCESS', 'Document encrypted', 'success'); showSection(currentSection); }
+    } catch (e) { showToast('FAULT', e.message, 'error'); }
+});
+
+function downloadPDF(id, type) { const f = type === 'tax' ? `pdf_tax_${id}.pdf` : `pdf_ins_${id}.pdf`; window.open(`${API_BASE}/pdfs/${f}?t=${Date.now()}`, '_blank'); }
+function copyPDFLink(id, type) { const f = type === 'tax' ? `pdf_tax_${id}.pdf` : `pdf_ins_${id}.pdf`; copyText(`${window.location.origin}${API_BASE}/pdfs/${f}`); }
+
+async function viewRequestDetails(id) {
+    const r = driverRequestsCache.find(x => x.id === id); if(!r) return;
+    showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter">Trace: TX-${r.id}</h3><div class="grid grid-cols-2 gap-4">${Object.entries(r).map(([k, v]) => `<div><p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">${k}</p><p class="text-xs font-black text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-100">${v}</p></div>`).join('')}</div></div>`);
+}

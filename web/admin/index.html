@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Tax Admin | Professional Console</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+        :root {
+            --primary: #2563eb;
+            --sidebar-bg: #0f172a;
+            --accent: #10b981;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+            transition: all 0.3s;
+        }
+
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1.25rem;
+            color: #94a3b8;
+            transition: all 0.3s;
+            border-radius: 0.75rem;
+            margin: 0.15rem 0.75rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+
+        .sidebar-item i {
+            width: 1.5rem;
+            margin-right: 0.75rem;
+            font-size: 1.1rem;
+        }
+
+        .sidebar-item:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: white;
+        }
+
+        .sidebar-item.active {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);
+        }
+
+        /* --- Collapsible Sidebar --- */
+        #sidebar {
+            width: 280px;
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+        }
+
+        #sidebar.collapsed {
+            width: 80px;
+        }
+
+        #sidebar.collapsed .sidebar-text,
+        #sidebar.collapsed .sidebar-header-text,
+        #sidebar.collapsed .sidebar-section-label {
+            display: none;
+        }
+
+        #sidebar.collapsed .sidebar-item {
+            justify-content: center;
+            padding: 0.75rem;
+            margin: 0.15rem 0.5rem;
+        }
+
+        #sidebar.collapsed .sidebar-item i {
+            margin-right: 0;
+        }
+
+        .card {
+            background: white;
+            border-radius: 1.25rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .copyable {
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .copyable:hover {
+            color: var(--primary);
+            background: rgba(37, 99, 235, 0.05);
+            border-radius: 4px;
+        }
+
+        .copy-tooltip {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+
+        .copyable:active .copy-tooltip {
+            opacity: 1;
+        }
+
+        .filter-chip {
+            padding: 0.5rem 1.25rem;
+            border-radius: 2rem;
+            font-weight: 700;
+            font-size: 0.75rem;
+            transition: all 0.2s;
+            border: 1px solid #e2e8f0;
+            background: white;
+            color: #64748b;
+        }
+
+        .filter-chip.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .status-pill {
+            padding: 2px 10px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        /* --- Professional Toggle Switch --- */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 54px;
+            height: 28px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ef4444;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: #10b981;
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(26px);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body class="h-screen overflow-hidden flex">
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="bg-[#0f172a] h-full flex flex-col shadow-2xl z-30 flex-shrink-0">
+        <div class="p-6 flex items-center justify-between">
+            <div class="flex items-center space-x-3 overflow-hidden">
+                <div class="w-10 h-10 bg-blue-600 rounded-xl flex-shrink-0 flex items-center justify-center">
+                    <i class="fas fa-car-side text-white"></i>
+                </div>
+                <div class="sidebar-header-text">
+                    <h1 class="text-white text-lg font-black tracking-tight">CarTax<span
+                            class="text-blue-500 italic">PRO</span></h1>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="text-slate-500 hover:text-white transition-colors p-2">
+                <i id="sidebar-toggle-icon" class="fas fa-bars-staggered"></i>
+            </button>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto custom-scrollbar pt-4">
+            <div class="px-6 mb-8">
+                <p class="sidebar-section-label text-[10px] font-black text-slate-600 uppercase tracking-widest mb-4">
+                    Operations</p>
+                <a href="#" onclick="showSection('dashboard')" class="sidebar-item active" id="nav-dashboard">
+                    <i class="fas fa-chart-line"></i> <span class="sidebar-text">Dashboard</span>
+                </a>
+                <a href="#" onclick="showSection('driver-requests')" class="sidebar-item" id="nav-driver-requests">
+                    <i class="fas fa-file-invoice"></i> <span class="sidebar-text">Tax Requests</span>
+                </a>
+                <a href="#" onclick="showSection('insurance-requests')" class="sidebar-item"
+                    id="nav-insurance-requests">
+                    <i class="fas fa-shield-check"></i> <span class="sidebar-text">Insurance Req</span>
+                </a>
+            </div>
+
+            <div class="px-6 mb-8">
+                <p class="sidebar-section-label text-[10px] font-black text-slate-600 uppercase tracking-widest mb-4">
+                    Master Data</p>
+                <a href="#" onclick="showSection('states')" class="sidebar-item" id="nav-states">
+                    <i class="fas fa-map"></i> <span class="sidebar-text">States Master</span>
+                </a>
+                <a href="#" onclick="showSection('borders')" class="sidebar-item" id="nav-borders">
+                    <i class="fas fa-door-open"></i> <span class="sidebar-text">Borders</span>
+                </a>
+                <a href="#" onclick="showSection('capacity')" class="sidebar-item" id="nav-capacity">
+                    <i class="fas fa-users"></i> <span class="sidebar-text">Seat Capacity</span>
+                </a>
+                <a href="#" onclick="showSection('tax')" class="sidebar-item" id="nav-tax">
+                    <i class="fas fa-indian-rupee-sign"></i> <span class="sidebar-text">Pricing Engine</span>
+                </a>
+            </div>
+
+            <div class="px-6 mb-8">
+                <p class="sidebar-section-label text-[10px] font-black text-slate-600 uppercase tracking-widest mb-4">
+                    Settings</p>
+                <a href="#" onclick="showSection('notification-settings')" class="sidebar-item"
+                    id="nav-notification-settings">
+                    <i class="fas fa-bell"></i> <span class="sidebar-text">Notifications</span>
+                </a>
+                <a href="#" onclick="showSection('app-settings')" class="sidebar-item" id="nav-app-settings">
+                    <i class="fas fa-sliders"></i> <span class="sidebar-text">App Config</span>
+                </a>
+            </div>
+        </nav>
+
+        <div class="p-6 bg-[#1e293b]/50 border-t border-slate-800">
+            <div class="flex items-center space-x-3 overflow-hidden">
+                <div
+                    class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex-shrink-0 flex items-center justify-center text-white font-bold">
+                    A</div>
+                <div class="flex-1 sidebar-text">
+                    <p class="text-sm font-bold text-white truncate">Administrator</p>
+                    <p class="text-[10px] text-slate-500 font-bold uppercase tracking-tighter">Root Access</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full bg-[#f8fafc] overflow-hidden">
+        <!-- Top Header -->
+        <header class="h-20 bg-white border-b border-slate-200 flex items-center justify-between px-10 z-20">
+            <div>
+                <h2 id="section-title" class="text-2xl font-black text-slate-800 tracking-tight">Dashboard</h2>
+                <p id="section-desc" class="text-xs text-slate-500 font-bold italic">Overview of operations</p>
+            </div>
+
+            <div class="flex items-center space-x-4">
+                <div id="live-indicator"
+                    class="flex items-center px-4 py-2 bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100">
+                    <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse mr-2"></span>
+                    <span class="text-[10px] font-black uppercase tracking-widest">Real-time Stream</span>
+                </div>
+                <button onclick="refreshData()"
+                    class="w-10 h-10 bg-white border border-slate-200 rounded-xl flex items-center justify-center hover:bg-slate-50 text-slate-600 transition-all shadow-sm">
+                    <i class="fas fa-rotate"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Content -->
+        <div class="flex-1 overflow-auto p-10" id="content-area"></div>
+    </main>
+
+    <!-- Modals -->
+    <div id="modal-container"
+        class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="modal-content"
+            class="bg-white rounded-3xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto transform transition-all relative">
+            <!-- Modal Close Button -->
+            <button onclick="closeModal()"
+                class="absolute top-6 right-6 w-10 h-10 bg-slate-50 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-all z-10">
+                <i class="fas fa-times"></i>
+            </button>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- Hidden PDF Upload Input -->
+    <input type="file" id="pdf-upload-input" accept=".pdf" class="hidden">
+
+    <!-- Global Notifications -->
+    <div id="toast"
+        class="fixed top-10 right-10 z-[100] translate-x-80 opacity-0 transition-all duration-500 pointer-events-none">
+        <div id="toast-body"
+            class="bg-white px-6 py-4 rounded-3xl shadow-2xl flex items-center space-x-4 border-l-8 border-emerald-500 min-w-[300px]">
+            <i id="toast-icon" class="fas fa-check-circle text-emerald-500 text-2xl"></i>
+            <div>
+                <p id="toast-title" class="font-black text-sm text-slate-800"></p>
+                <p id="toast-text" class="text-xs font-bold text-slate-500"></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,7 @@
+# Binary & logs
+main
+tmp/
+server.log
+.env
+.DS_Store
+*.DS_Store

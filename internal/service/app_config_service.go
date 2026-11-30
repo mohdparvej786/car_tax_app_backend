@@ -1,0 +1,162 @@
+package service
+
+import (
+	"github.com/mps/car-tax-backend/internal/repository"
+)
+
+type AppConfigService struct {
+	Repo *repository.AppConfigRepository
+}
+
+func NewAppConfigService(
+	repo *repository.AppConfigRepository,
+) *AppConfigService {
+
+	return &AppConfigService{
+		Repo: repo,
+	}
+}
+
+// Android Response
+
+type AppConfigResponse struct {
+	AppVersion string `json:"appVersion"`
+
+	AppChargeFee string `json:"appChargeFee"`
+
+	PaymentGatewayFee string `json:"paymentGatewayFee"`
+
+	GST string `json:"GST"`
+
+	AppOnOffFunction string `json:"appOnOffFunction"`
+
+	AppOffReason string `json:"appOffReason"`
+
+	TotalStateList []StateResponse `json:"totalStateList"`
+}
+
+type StateResponse struct {
+	StateName string `json:"stateName"`
+
+	StateEntryBorderList []string `json:"stateEntryBorderList"`
+
+	TotalSeatCapacityList []SeatResponse `json:"totalSeatCapacityList"`
+}
+
+type SeatResponse struct {
+	SeatCapacityName string `json:"seatCapacityName"`
+
+	TotalTaxDurationList []DurationResponse `json:"totalTaxDurationList"`
+}
+
+type DurationResponse struct {
+	TaxDuration string `json:"taxDuration"`
+
+	TotalPayment string `json:"totalPayment"`
+}
+
+func (s *AppConfigService) GetAppConfig() (*AppConfigResponse, error) {
+
+	setting, err := s.Repo.GetAppSetting()
+
+	if err != nil {
+		return nil, err
+	}
+
+	states, err := s.Repo.GetStates()
+
+	if err != nil {
+		return nil, err
+	}
+
+	// Empty array instead of null
+	response := &AppConfigResponse{
+
+		AppVersion: setting.AppVersion,
+
+		AppChargeFee: setting.AppChargeFee,
+
+		PaymentGatewayFee: setting.PaymentGatewayFee,
+
+		GST: setting.GST,
+
+		AppOnOffFunction: setting.AppOnOffFunction,
+
+		AppOffReason: setting.AppOffReason,
+
+		TotalStateList: []StateResponse{},
+	}
+
+	for _, state := range states {
+
+		stateResponse := StateResponse{
+
+			StateName: state.StateName,
+
+			StateEntryBorderList: []string{},
+
+			TotalSeatCapacityList: []SeatResponse{},
+		}
+
+		// Entry Borders
+
+		for _, border := range state.EntryBorders {
+
+			stateResponse.StateEntryBorderList =
+				append(
+					stateResponse.StateEntryBorderList,
+					border.BorderName,
+				)
+
+		}
+
+		// Seat Capacity
+
+		for _, seat := range state.SeatCapacities {
+
+			seatResponse := SeatResponse{
+
+				SeatCapacityName: seat.SeatCapacityName,
+
+				TotalTaxDurationList: []DurationResponse{},
+			}
+
+			// Tax Duration + Payment
+			seenDays := make(map[int]bool)
+			for _, rate := range seat.TaxRates {
+				if seenDays[rate.TotalDays] {
+					continue
+				}
+				seenDays[rate.TotalDays] = true
+
+				durationResponse := DurationResponse{
+					TaxDuration:  rate.DurationName, // New Model Field
+					TotalPayment: rate.TotalPayment,
+				}
+
+				seatResponse.TotalTaxDurationList =
+					append(
+						seatResponse.TotalTaxDurationList,
+						durationResponse,
+					)
+
+			}
+
+			stateResponse.TotalSeatCapacityList =
+				append(
+					stateResponse.TotalSeatCapacityList,
+					seatResponse,
+				)
+
+		}
+
+		response.TotalStateList =
+			append(
+				response.TotalStateList,
+				stateResponse,
+			)
+
+	}
+
+	return response, nil
+}
