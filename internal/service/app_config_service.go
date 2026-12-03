@@ -89,7 +89,7 @@ func (s *AppConfigService) GetAppConfig() (*AppConfigResponse, error) {
 
 	upiVpa := setting.UPIVpa
 	if upiVpa == "" {
-		upiVpa = "9896386144@ybl"
+		upiVpa = "parvejgroup.36990394@hdfcbank"
 	}
 
 	upiName := setting.UPIName
