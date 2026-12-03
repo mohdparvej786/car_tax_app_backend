@@ -32,6 +32,14 @@ type AppConfigResponse struct {
 
 	AppOffReason string `json:"appOffReason"`
 
+	ActivePaymentGateway string `json:"activePaymentGateway"`
+
+	RazorpayKeyID string `json:"razorpayKeyId"`
+
+	UPIVpa string `json:"upiVpa"`
+
+	UPIName string `json:"upiName"`
+
 	TotalStateList []StateResponse `json:"totalStateList"`
 }
 
@@ -69,22 +77,39 @@ func (s *AppConfigService) GetAppConfig() (*AppConfigResponse, error) {
 		return nil, err
 	}
 
+	activeGw := setting.ActivePaymentGateway
+	if activeGw == "" {
+		activeGw = "razorpay"
+	}
+
+	rzpKey := setting.RazorpayKeyID
+	if rzpKey == "" {
+		rzpKey = "rzp_test_5g2K418J9h4Fkl"
+	}
+
+	upiVpa := setting.UPIVpa
+	if upiVpa == "" {
+		upiVpa = "9896386144@ybl"
+	}
+
+	upiName := setting.UPIName
+	if upiName == "" {
+		upiName = "PARVEJ GROUP"
+	}
+
 	// Empty array instead of null
 	response := &AppConfigResponse{
-
-		AppVersion: setting.AppVersion,
-
-		AppChargeFee: setting.AppChargeFee,
-
-		PaymentGatewayFee: setting.PaymentGatewayFee,
-
-		GST: setting.GST,
-
-		AppOnOffFunction: setting.AppOnOffFunction,
-
-		AppOffReason: setting.AppOffReason,
-
-		TotalStateList: []StateResponse{},
+		AppVersion:           setting.AppVersion,
+		AppChargeFee:         setting.AppChargeFee,
+		PaymentGatewayFee:    setting.PaymentGatewayFee,
+		GST:                  setting.GST,
+		AppOnOffFunction:     setting.AppOnOffFunction,
+		AppOffReason:         setting.AppOffReason,
+		ActivePaymentGateway: activeGw,
+		RazorpayKeyID:        rzpKey,
+		UPIVpa:               upiVpa,
+		UPIName:              upiName,
+		TotalStateList:       []StateResponse{},
 	}
 
 	for _, state := range states {

@@ -45,6 +45,17 @@ func (h *AppSettingHandler) UpdateAppSetting(c *gin.Context) {
 	setting.AppOnOffFunction = req.AppOnOffFunction
 	setting.AppOffReason = req.AppOffReason
 
+	if req.ActivePaymentGateway != "" {
+		setting.ActivePaymentGateway = req.ActivePaymentGateway
+	}
+	setting.RazorpayKeyID = req.RazorpayKeyID
+	setting.RazorpayKeySecret = req.RazorpayKeySecret
+	setting.UPIVpa = req.UPIVpa
+	setting.UPIName = req.UPIName
+	setting.PhonePeMerchantID = req.PhonePeMerchantID
+	setting.PaytmMerchantID = req.PaytmMerchantID
+	setting.CashfreeAppID = req.CashfreeAppID
+
 	if err := h.Repo.UpdateAppSetting(setting); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

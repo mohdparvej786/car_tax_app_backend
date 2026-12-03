@@ -543,3 +543,131 @@ async function viewRequestDetails(id) {
     const r = driverRequestsCache.find(x => x.id === id); if(!r) return;
     showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter">Trace: TX-${r.id}</h3><div class="grid grid-cols-2 gap-4">${Object.entries(r).map(([k, v]) => `<div><p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">${k}</p><p class="text-xs font-black text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-100">${v}</p></div>`).join('')}</div></div>`);
 }
+
+async function renderAppSettings() {
+    try {
+        const res = await fetch(`${API_BASE}/settings`);
+        const s = await res.json();
+
+        contentArea.innerHTML = `
+        <div class="space-y-8">
+            <!-- App System Status -->
+            <div class="card p-8 border-l-8 border-blue-600">
+                <h3 class="font-black text-sm uppercase text-slate-800 tracking-wider mb-6 flex items-center space-x-2">
+                    <i class="fas fa-sliders text-blue-600"></i> <span>Global App Status & Fees</span>
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">App Service Status</label>
+                        <select id="cfgAppOnOff" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs">
+                            <option value="on" ${s.AppOnOffFunction === 'on' ? 'selected' : ''}>ONLINE (Service Active)</option>
+                            <option value="off" ${s.AppOnOffFunction === 'off' ? 'selected' : ''}>OFFLINE (Maintenance Mode)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">App Charge Fee (₹)</label>
+                        <input id="cfgAppCharge" type="text" value="${s.AppChargeFee || '20'}" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Payment Fee (%)</label>
+                        <input id="cfgGwFee" type="text" value="${s.PaymentGatewayFee || '2%'}" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">GST (%)</label>
+                        <input id="cfgGst" type="text" value="${s.GST || '18%'}" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">App Version</label>
+                        <input id="cfgVersion" type="text" value="${s.AppVersion || '1.0.0+1'}" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Offline Reason</label>
+                        <input id="cfgOffReason" type="text" value="${s.AppOffReason || ''}" placeholder="Maintenance in progress" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Gateway Options Card -->
+            <div class="card p-8 border-l-8 border-indigo-600">
+                <h3 class="font-black text-sm uppercase text-slate-800 tracking-wider mb-6 flex items-center space-x-2">
+                    <i class="fas fa-credit-card text-indigo-600"></i> <span>Payment Gateway Selector</span>
+                </h3>
+                <div class="space-y-6">
+                    <div>
+                        <label class="text-[11px] font-black text-indigo-600 uppercase tracking-widest block mb-2">Active Gateway for Mobile App</label>
+                        <select id="cfgActiveGw" class="w-full px-6 py-4 bg-indigo-50/50 border border-indigo-200 rounded-3xl font-black text-sm text-slate-800">
+                            <option value="razorpay" ${(s.ActivePaymentGateway || 'razorpay') === 'razorpay' ? 'selected' : ''}>1. Razorpay (Cards, Netbanking, UPI, Wallets)</option>
+                            <option value="upi_intent" ${s.ActivePaymentGateway === 'upi_intent' ? 'selected' : ''}>2. Direct UPI Intent (PhonePe, Paytm, Google Pay Apps)</option>
+                            <option value="phonepe" ${s.ActivePaymentGateway === 'phonepe' ? 'selected' : ''}>3. PhonePe Gateway</option>
+                            <option value="paytm" ${s.ActivePaymentGateway === 'paytm' ? 'selected' : ''}>4. Paytm Gateway</option>
+                            <option value="cashfree" ${s.ActivePaymentGateway === 'cashfree' ? 'selected' : ''}>5. Cashfree Payments</option>
+                        </select>
+                    </div>
+
+                    <!-- Razorpay Fields -->
+                    <div id="gw-razorpay-fields" class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                        <div>
+                            <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Razorpay Key ID (Test/Live)</label>
+                            <input id="cfgRzpKeyId" type="text" value="${s.RazorpayKeyID || 'rzp_test_5g2K418J9h4Fkl'}" placeholder="rzp_test_xxxx" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Razorpay Key Secret</label>
+                            <input id="cfgRzpKeySecret" type="password" value="${s.RazorpayKeySecret || ''}" placeholder="••••••••••••" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold">
+                        </div>
+                    </div>
+
+                    <!-- UPI Intent Fields -->
+                    <div id="gw-upi-fields" class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                        <div>
+                            <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">UPI VPA Address</label>
+                            <input id="cfgUpiVpa" type="text" value="${s.UPIVpa || '9896386144@ybl'}" placeholder="9896386144@ybl" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">UPI Payee Business Name</label>
+                            <input id="cfgUpiName" type="text" value="${s.UPIName || 'PARVEJ GROUP'}" placeholder="PARVEJ GROUP" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end pt-8">
+                    <button onclick="saveAppSettings()" class="bg-blue-600 text-white px-12 py-5 rounded-3xl font-black text-[11px] uppercase tracking-widest shadow-2xl hover:bg-blue-700 transition-all">
+                        <i class="fas fa-save mr-2"></i> Save System Config
+                    </button>
+                </div>
+            </div>
+        </div>`;
+    } catch (e) {
+        showToast('ERROR', e.message, 'error');
+    }
+}
+
+async function saveAppSettings() {
+    const body = {
+        appVersion: document.getElementById('cfgVersion').value,
+        appChargeFee: document.getElementById('cfgAppCharge').value,
+        paymentGatewayFee: document.getElementById('cfgGwFee').value,
+        gst: document.getElementById('cfgGst').value,
+        appOnOffFunction: document.getElementById('cfgAppOnOff').value,
+        appOffReason: document.getElementById('cfgOffReason').value,
+        activePaymentGateway: document.getElementById('cfgActiveGw').value,
+        razorpayKeyId: document.getElementById('cfgRzpKeyId').value,
+        razorpayKeySecret: document.getElementById('cfgRzpKeySecret').value,
+        upiVpa: document.getElementById('cfgUpiVpa').value,
+        upiName: document.getElementById('cfgUpiName').value
+    };
+
+    try {
+        const res = await fetch(`${API_BASE}/settings`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        if (res.ok) {
+            showToast('SUCCESS', 'System configuration updated', 'success');
+        } else {
+            showToast('FAILED', 'Could not update settings', 'error');
+        }
+    } catch (e) {
+        showToast('ERROR', e.message, 'error');
+    }
+}
