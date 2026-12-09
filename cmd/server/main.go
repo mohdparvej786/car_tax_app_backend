@@ -139,12 +139,35 @@ func main() {
 		requestHandler,
 	)
 
-	router.GET("/", func(c *gin.Context) {
+	// Official Company Website Static Assets
+	router.Static("/css", "./web/website/css")
+	router.Static("/js", "./web/website/js")
+	router.Static("/images", "./web/website/images")
+	router.StaticFile("/COMAPANYLOGO.png", "./web/website/COMAPANYLOGO.png")
+	router.StaticFile("/OWNERIMAGE.jpg", "./web/website/OWNERIMAGE.jpg")
+	router.StaticFile("/robots.txt", "./web/website/robots.txt")
+	router.StaticFile("/sitemap.xml", "./web/website/sitemap.xml")
 
+	// Official Company Website Pages
+	router.StaticFile("/", "./web/website/index.html")
+	router.StaticFile("/about", "./web/website/about.html")
+	router.StaticFile("/about.html", "./web/website/about.html")
+	router.StaticFile("/services", "./web/website/services.html")
+	router.StaticFile("/services.html", "./web/website/services.html")
+	router.StaticFile("/apps", "./web/website/apps.html")
+	router.StaticFile("/apps.html", "./web/website/apps.html")
+	router.StaticFile("/contact", "./web/website/contact.html")
+	router.StaticFile("/contact.html", "./web/website/contact.html")
+	router.StaticFile("/privacy", "./web/website/privacy.html")
+	router.StaticFile("/privacy.html", "./web/website/privacy.html")
+	router.StaticFile("/terms", "./web/website/terms.html")
+	router.StaticFile("/terms.html", "./web/website/terms.html")
+
+	// App Status Route
+	router.GET("/status", func(c *gin.Context) {
 		c.JSON(200, gin.H{
 			"message": "Car Tax Backend Running",
 		})
-
 	})
 
 	log.Printf(

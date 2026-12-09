@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PARVEJ GROUP | Official Corporate Portal | IT, Mobile Apps & Automation</title>
+  <meta name="description" content="PARVEJ GROUP, founded & led by MOHD PARVEJ, is a premier multi-business corporate group specializing in Android/iOS Mobile App Development, Web Engineering, EMI Lockers, Car Tax Transit Platforms, Social Media Automation, Political Marketing Campaigns, and Future Pure Essentials & Infrastructure.">
+  <meta name="keywords" content="PARVEJ GROUP, MOHD PARVEJ, Mobile App Development Nuh Haryana, EMI Locker App, Mobile Bill Maker, Car Tax App, Social Media Automation, Political Campaign Promotion">
+  <meta name="author" content="PARVEJ GROUP - MOHD PARVEJ">
+
+  <!-- Open Graph / Meta -->
+  <meta property="og:title" content="PARVEJ GROUP | Premier Multi-Business Corporate Group">
+  <meta property="og:description" content="Leading the future in IT Services, Mobile Apps, Automation, Digital Marketing & Future Multi-Industry Projects. Led by MOHD PARVEJ.">
+  <meta property="og:image" content="images/company_logo_clean.png">
+  <meta property="og:url" content="https://parvejgroup.com/">
+  <meta property="og:type" content="website">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="images/company_logo_clean.png">
+
+  <!-- FontAwesome & Google Fonts -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- JSON-LD Structured Data for Google Search #1 Ranking -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Corporation",
+    "name": "PARVEJ GROUP",
+    "legalName": "PARVEJ GROUP",
+    "founder": {
+      "@type": "Person",
+      "name": "MOHD PARVEJ"
+    },
+    "url": "https://parvejgroup.com/",
+    "logo": "https://parvejgroup.com/images/company_logo_clean.png",
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "telephone": "+91-7404972405",
+      "contactType": "customer service",
+      "email": "parvejgroupofficial@gmail.com",
+      "areaServed": "IN",
+      "availableLanguage": ["English", "Hindi"]
+    },
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "First Floor, Haji Kader Baksh BDO Market, Nayab Wali Gali",
+      "addressLocality": "Nuh",
+      "addressRegion": "Haryana",
+      "postalCode": "122107",
+      "addressCountry": "IN"
+    },
+    "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": "28.100853",
+      "longitude": "77.007586"
+    }
+  }
+  </script>
+</head>
+<body>
+
+  <!-- Single Ultra-Clean Floating Glass Header Navbar -->
+  <header class="site-header">
+    <div class="header-container">
+      <a href="index.html" class="brand-logo">
+        <img src="images/company_logo_clean.png" alt="PARVEJ GROUP Logo" class="brand-logo-img" onerror="this.src='images/logo.png'">
+        <div class="brand-title-box">
+          <span class="brand-name">PARVEJ <span class="text-gradient">GROUP</span></span>
+          <span class="brand-tagline">INNOVATION • EXCELLENCE • GROWTH</span>
+        </div>
+      </a>
+
+      <nav class="nav-menu">
+        <a href="index.html" class="nav-link active">Home</a>
+        <a href="about.html" class="nav-link">About Us</a>
+        <a href="services.html" class="nav-link">IT Services</a>
+        <a href="apps.html" class="nav-link">Apps & Products</a>
+        <a href="contact.html" class="nav-link">Contact Us</a>
+      </nav>
+
+      <div class="nav-right-info">
+        <a href="tel:+917404972405" class="quick-contact-pill">
+          <i class="fa-solid fa-phone text-gold"></i>
+          <span>+91 7404972405</span>
+        </a>
+        <a href="https://wa.me/917404972405?text=Hello%20Parvej%20Group,%20I%20want%20to%20discuss%20a%20project" target="_blank" class="btn btn-gold">
+          <i class="fa-brands fa-whatsapp"></i> Quick Inquiry
+        </a>
+      </div>
+
+      <button class="mobile-toggle" id="mobileToggleBtn" aria-label="Toggle Mobile Menu">
+        <i class="fa-solid fa-bars-staggered"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Menu Drawer -->
+  <div class="overlay" id="drawerOverlay"></div>
+  <aside class="mobile-drawer" id="mobileDrawer">
+    <div>
+      <div class="drawer-header">
+        <a href="index.html" class="brand-logo">
+          <img src="images/company_logo_clean.png" alt="PARVEJ GROUP Logo" style="height: 38px;">
+          <span class="brand-name" style="font-size: 1.1rem;">PARVEJ GROUP</span>
+        </a>
+        <button class="drawer-close" id="drawerCloseBtn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="drawer-links">
+        <a href="index.html" class="drawer-link active"><i class="fa-solid fa-house"></i> Home</a>
+        <a href="about.html" class="drawer-link"><i class="fa-solid fa-building-user"></i> About Us</a>
+        <a href="services.html" class="drawer-link"><i class="fa-solid fa-code"></i> IT & Marketing Services</a>
+        <a href="apps.html" class="drawer-link"><i class="fa-solid fa-mobile-screen-button"></i> Our Apps & Products</a>
+        <a href="contact.html" class="drawer-link"><i class="fa-solid fa-headset"></i> Contact Us</a>
+        <a href="privacy.html" class="drawer-link"><i class="fa-solid fa-shield-halved"></i> Privacy Policy</a>
+        <a href="terms.html" class="drawer-link"><i class="fa-solid fa-file-contract"></i> Terms & Conditions</a>
+      </div>
+    </div>
+
+    <div style="padding-top: 2rem; border-top: 1px solid var(--border-color);">
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.8rem;">Direct Contact:</p>
+      <a href="tel:+917404972405" class="btn btn-primary" style="width: 100%;"><i class="fa-solid fa-phone"></i> Call +91 7404972405</a>
+    </div>
+  </aside>
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <div class="section-badge">
+          <i class="fa-solid fa-circle-check text-gold"></i> Certified Multi-Industry Corporate Group
+        </div>
+        <h1>
+          Empowering Business Growth Through <span class="text-gradient">Next-Gen Technology</span> & Genuine Products
+        </h1>
+        <p>
+          Founded & spearheaded by <strong>MOHD PARVEJ</strong>, <strong>PARVEJ GROUP</strong> delivers 100% authentic digital software, Android & iOS Mobile Applications, EMI Finance Security Software, Interstate Vehicle Tax Transit Solutions, Omnichannel Marketing, and Future Industrial Pillars.
+        </p>
+
+        <div class="hero-cta">
+          <a href="apps.html" class="btn btn-primary"><i class="fa-solid fa-rocket"></i> Explore Our Apps</a>
+          <a href="services.html" class="btn btn-outline"><i class="fa-solid fa-laptop-code"></i> App & Web Services</a>
+          <a href="https://wa.me/917404972405?text=Hello%20Mohd%20Parvej,%20I%20want%20to%20discuss%20a%20project" target="_blank" class="btn btn-gold">
+            <i class="fa-brands fa-whatsapp"></i> Chat With Founder
+          </a>
+        </div>
+
+        <div class="hero-stats">
+          <div class="stat-item">
+            <h3 class="counter-val" data-target="15" data-suffix="+">0</h3>
+            <p>Flagship Apps & Systems</p>
+          </div>
+          <div class="stat-item">
+            <h3 class="counter-val" data-target="100" data-suffix="k+">0</h3>
+            <p>Active Users & Drivers</p>
+          </div>
+          <div class="stat-item">
+            <h3 class="counter-val" data-target="100" data-suffix="%">0</h3>
+            <p>Genuine Product Guarantee</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero Visual Card -->
+      <div class="hero-visual">
+        <div class="visual-card-wrapper bg-glass">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color);">
+            <div style="display: flex; align-items: center; gap: 0.8rem;">
+              <img src="images/company_logo_clean.png" alt="PARVEJ GROUP" style="height: 40px;">
+              <div>
+                <h4 style="font-size: 1.1rem; color: #ffffff;">PARVEJ GROUP</h4>
+                <p style="font-size: 0.78rem; color: var(--gold-accent);">Authentic Products • Fair Cost</p>
+              </div>
+            </div>
+            <span style="font-size: 0.75rem; padding: 0.25rem 0.6rem; background: rgba(16, 185, 129, 0.2); color: var(--emerald-accent); border-radius: 99px; font-weight: 700;">
+              <i class="fa-solid fa-shield-halved"></i> Certified Entity
+            </span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+            <div style="background: rgba(6, 10, 20, 0.7); padding: 1rem; border-radius: 12px; border: 1px solid var(--border-color);">
+              <i class="fa-solid fa-lock text-gold" style="font-size: 1.5rem; margin-bottom: 0.5rem;"></i>
+              <h5 style="font-size: 0.95rem; color: #fff;">EMI Locker App</h5>
+              <p style="font-size: 0.8rem; color: var(--text-muted);">Finance security for phones & mobile bill maker</p>
+            </div>
+            <div style="background: rgba(6, 10, 20, 0.7); padding: 1rem; border-radius: 12px; border: 1px solid var(--border-color);">
+              <i class="fa-solid fa-car text-gradient" style="font-size: 1.5rem; margin-bottom: 0.5rem;"></i>
+              <h5 style="font-size: 0.95rem; color: #fff;">Car Tax Transit App</h5>
+              <p style="font-size: 0.8rem; color: var(--text-muted);">Instant checkpost tax, insurance & PUC renewal</p>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
+            <span class="tech-chip"><i class="fa-brands fa-android text-emerald-accent"></i> Mobile App Engineering</span>
+            <span class="tech-chip"><i class="fa-solid fa-globe text-primary-accent"></i> Custom Web Portals</span>
+            <span class="tech-chip"><i class="fa-brands fa-whatsapp text-gold"></i> Social Automation</span>
+            <span class="tech-chip"><i class="fa-solid fa-indian-rupee-sign text-emerald-accent"></i> Real Fair Cost Guarantee</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Founder & CEO Vision Showcase Section -->
+  <section class="founder-section">
+    <div class="container">
+      <div class="founder-card bg-glass">
+        <div class="founder-img-wrapper">
+          <img src="images/owner.jpg" alt="MOHD PARVEJ - Founder & CEO of PARVEJ GROUP">
+          <div class="founder-badge">
+            <h4>MOHD PARVEJ</h4>
+            <p><i class="fa-solid fa-award"></i> Founder & Chief Executive Officer</p>
+          </div>
+        </div>
+
+        <div class="founder-bio">
+          <div class="section-badge">
+            <i class="fa-solid fa-user-tie"></i> Founder's Vision & Mission
+          </div>
+          <h3>The Vision of <span class="text-gradient">MOHD PARVEJ</span></h3>
+
+          <p style="color: var(--text-muted); font-size: 1.05rem; margin-bottom: 1rem;">
+            "My vision behind establishing <strong>PARVEJ GROUP</strong> was to create an ultra-reliable, highly professional enterprise that brings world-class digital solutions, automated software, and multi-sector industrial growth under one solid brand umbrella."
+          </p>
+
+          <p style="color: #ffffff; font-weight: 600; font-size: 1.05rem; margin-bottom: 1rem;">
+            <i class="fa-solid fa-hand-holding-heart text-gold"></i> "Our core commitment is to deliver 100% real, authentic products and services at honest, real costs — eliminating customer hassle, ensuring complete peace of mind, and driving our nation forward towards economic prosperity."
+          </p>
+
+          <blockquote>
+            "Whether you need a custom high-speed Android/iOS mobile application, an automated social media promotion engine for your business or political campaign, or specialized utilities like EMI Lockers & Vehicle Tax platforms — PARVEJ GROUP is built to deliver unmatched speed, perfection, and trust."
+          </blockquote>
+
+          <p style="color: var(--text-muted); font-size: 0.98rem; margin-top: 1rem;">
+            <i class="fa-solid fa-seedling text-emerald-accent"></i> <strong>Future Industrial Horizons:</strong> Looking ahead, PARVEJ GROUP is expanding into essential physical sectors including <strong>Infrastructure Construction</strong>, <strong>Freight Logistics Transport</strong>, and 100% <strong>Pure Daily Essentials</strong> — such as Unadulterated Pure Milk, Mineral Water, Cold Beverages, and Electronics Retail Chains — ensuring every citizen receives guaranteed genuine products.
+          </p>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 2rem; margin-top: 2rem;">
+            <div>
+              <span style="display: block; font-size: 0.8rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">Company Registered</span>
+              <strong style="font-size: 1rem; color: var(--gold-accent);">PARVEJ GROUP</strong>
+            </div>
+            <div>
+              <span style="display: block; font-size: 0.8rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">Headquarters</span>
+              <strong style="font-size: 1rem; color: #ffffff;">Nuh, Haryana - 122107</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Core IT & Automation Services -->
+  <section class="services-section">
+    <div class="container" style="text-align: center;">
+      <div class="section-badge"><i class="fa-solid fa-gear"></i> What We Offer</div>
+      <h2 class="section-title">Professional Services by <span class="text-gradient">PARVEJ GROUP</span></h2>
+      <p class="section-subtitle">From custom mobile application development to mass social media automation and digital marketing, we turn complex challenges into seamless digital success.</p>
+
+      <div class="services-grid" style="text-align: left;">
+        <div class="service-card bg-glass">
+          <div>
+            <div class="service-icon"><i class="fa-solid fa-mobile-screen-button"></i></div>
+            <h3>Custom Mobile App Development</h3>
+            <p>Native Android & iOS mobile applications crafted with high-speed performance, intuitive UI, and offline-first capabilities.</p>
+            <ul class="service-list">
+              <li><i class="fa-solid fa-circle-check"></i> Native Android (Kotlin & Jetpack Compose)</li>
+              <li><i class="fa-solid fa-circle-check"></i> iOS & Cross-Platform Solutions</li>
+              <li><i class="fa-solid fa-circle-check"></i> Push Notifications & Real-Time Sync</li>
+            </ul>
+          </div>
+          <a href="services.html" class="btn btn-outline" style="width: 100%;">Learn More <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+
+        <div class="service-card bg-glass">
+          <div>
+            <div class="service-icon" style="color: var(--gold-accent); background: rgba(251, 191, 36, 0.15); border-color: rgba(251, 191, 36, 0.3);"><i class="fa-solid fa-code"></i></div>
+            <h3>High-Speed Website Development</h3>
+            <p>Responsive, SEO-optimized corporate websites, web portals, e-commerce platforms, and admin dashboards built for #1 Google ranking.</p>
+            <ul class="service-list">
+              <li><i class="fa-solid fa-circle-check"></i> 100% Mobile & Tablet Responsive</li>
+              <li><i class="fa-solid fa-circle-check"></i> High-Speed Page Load & SEO Optimization</li>
+              <li><i class="fa-solid fa-circle-check"></i> Custom Admin Panels & API Integrations</li>
+            </ul>
+          </div>
+          <a href="services.html" class="btn btn-outline" style="width: 100%;">Learn More <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+
+        <div class="service-card bg-glass">
+          <div>
+            <div class="service-icon" style="color: var(--emerald-accent); background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.3);"><i class="fa-solid fa-robot"></i></div>
+            <h3>Social Media Automation Suite</h3>
+            <p>Automate messaging, post scheduling, user engagement, and auto-reply campaigns across major social media platforms.</p>
+            <ul class="service-list">
+              <li><i class="fa-solid fa-circle-check"></i> Instagram & Facebook Automation</li>
+              <li><i class="fa-solid fa-circle-check"></i> WhatsApp API & Telegram Bots</li>
+              <li><i class="fa-solid fa-circle-check"></i> YouTube & Twitter Growth Engines</li>
+            </ul>
+          </div>
+          <a href="services.html" class="btn btn-outline" style="width: 100%;">Learn More <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact & GPS Map -->
+  <section class="contact-section">
+    <div class="container">
+      <div style="text-align: center; margin-bottom: 3rem;">
+        <div class="section-badge"><i class="fa-solid fa-envelope-open-text"></i> Connect With Us</div>
+        <h2 class="section-title">Get In Touch With <span class="text-gradient">PARVEJ GROUP</span></h2>
+        <p class="section-subtitle">Have a project inquiry, software requirement, or political/business campaign request? Reach out directly to founder MOHD PARVEJ.</p>
+      </div>
+
+      <div class="contact-grid">
+        <div>
+          <div class="info-item-card">
+            <div class="info-icon"><i class="fa-solid fa-user-tie"></i></div>
+            <div>
+              <h4>Founder & Managing Director</h4>
+              <p><strong>MOHD PARVEJ</strong></p>
+              <p style="font-size: 0.85rem; color: var(--gold-accent);">Founder & CEO of PARVEJ GROUP</p>
+            </div>
+          </div>
+
+          <div class="info-item-card">
+            <div class="info-icon"><i class="fa-solid fa-phone"></i></div>
+            <div>
+              <h4>Phone & WhatsApp Contact</h4>
+              <p><a href="tel:+917404972405" style="color: #ffffff; font-weight: 600;">+91 7404972405</a></p>
+            </div>
+          </div>
+
+          <div class="info-item-card">
+            <div class="info-icon"><i class="fa-solid fa-envelope"></i></div>
+            <div>
+              <h4>Official Email Address</h4>
+              <p><a href="mailto:parvejgroupofficial@gmail.com" style="color: #ffffff; font-weight: 600;">parvejgroupofficial@gmail.com</a></p>
+            </div>
+          </div>
+
+          <!-- GPS Map Card -->
+          <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.2rem; margin-top: 1.2rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.8rem;">
+              <span style="font-size: 0.85rem; font-weight: 700; color: var(--gold-accent);">
+                <i class="fa-solid fa-crosshairs"></i> GPS Coordinates: 28°06'03.1"N 77°00'27.3"E
+              </span>
+            </div>
+
+            <div class="map-card" style="height: 250px; margin-top: 0;">
+              <iframe
+                src="https://maps.google.com/maps?q=28.100853,77.007586&z=17&output=embed"
+                allowfullscreen=""
+                loading="lazy"
+                title="PARVEJ GROUP Exact GPS Coordinates Nuh Haryana"
+                referrerpolicy="no-referrer-when-downgrade">
+              </iframe>
+            </div>
+
+            <div style="display: flex; gap: 0.8rem; margin-top: 1rem;">
+              <a href="https://www.google.com/maps/place/28%C2%B006'03.1%22N+77%C2%B000'27.3%22E/@28.100853,77.007586,1037m" target="_blank" class="btn btn-gold" style="width: 100%; font-size: 0.88rem; padding: 0.6rem 1rem;">
+                <i class="fa-solid fa-map-location-dot"></i> Open Live Location
+              </a>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Contact Form with Other Requirement Subject Option -->
+        <div class="contact-form-card">
+          <h3 style="font-size: 1.6rem; margin-bottom: 0.5rem;">Send Direct Message</h3>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">Fill out your details below. Your submission will be delivered straight to <strong>parvejgroupofficial@gmail.com</strong>.</p>
+
+          <form class="parvej-contact-form">
+            <div class="form-group">
+              <label for="name">Your Full Name *</label>
+              <input type="text" id="name" name="name" class="form-control" placeholder="e.g. Rahul Sharma" required>
+            </div>
+
+            <div class="form-group">
+              <label for="email">Your Email Address *</label>
+              <input type="email" id="email" name="email" class="form-control" placeholder="name@example.com" required>
+            </div>
+
+            <div class="form-group">
+              <label for="phone">Your Mobile / WhatsApp Number *</label>
+              <input type="tel" id="phone" name="phone" class="form-control" placeholder="+91 7404972405" required>
+            </div>
+
+            <div class="form-group">
+              <label for="subject">Inquiry Subject</label>
+              <select id="subject" name="subject" class="form-control">
+                <option value="Mobile App Development">Custom Mobile App Development</option>
+                <option value="Website Development">High-Speed Website Development</option>
+                <option value="EMI Locker Software">EMI Locker & Mobile Bill Maker</option>
+                <option value="Car Tax App">Car Tax & Checkpost Transit App</option>
+                <option value="Social Media Automation">Social Media Automation Tools</option>
+                <option value="Political Promotion">Political / Business Promotion Campaign</option>
+                <option value="App Web Training">App & Web Development Courses</option>
+                <option value="General Business Partnership">General Business Partnership</option>
+                <option value="Other Requirement">Other Requirement</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="message">Detailed Requirement / Message *</label>
+              <textarea id="message" name="message" class="form-control" placeholder="Describe your project, app requirements or inquiry details..." required></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-gold" style="width: 100%; font-size: 1.05rem;">
+              <i class="fa-solid fa-paper-plane"></i> Send Message To Parvej Group
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Floating Buttons -->
+  <a href="https://wa.me/917404972405?text=Hello%20Parvej%20Group,%20I%20have%20an%20inquiry" class="floating-whatsapp" target="_blank" title="Chat on WhatsApp">
+    <i class="fa-brands fa-whatsapp"></i>
+  </a>
+  <button class="scroll-top-btn" id="scrollTopBtn" title="Scroll back to top">
+    <i class="fa-solid fa-arrow-up"></i>
+  </button>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a href="index.html" class="brand-logo" style="margin-bottom: 1rem;">
+            <img src="images/company_logo_clean.png" alt="PARVEJ GROUP Logo" style="height: 48px;">
+            <div class="brand-title-box">
+              <span class="brand-name">PARVEJ <span class="text-gradient">GROUP</span></span>
+            </div>
+          </a>
+          <p>
+            Founded by <strong>MOHD PARVEJ</strong>. Building next-generation mobile applications, web platforms, social media automation suites, and enterprise platforms.
+          </p>
+        </div>
+
+        <div class="footer-column">
+          <h4>Quick Links</h4>
+          <div class="footer-links">
+            <a href="index.html">Home</a>
+            <a href="about.html">About Us</a>
+            <a href="services.html">IT Services</a>
+            <a href="apps.html">Apps & Products</a>
+            <a href="contact.html">Contact Us</a>
+          </div>
+        </div>
+
+        <div class="footer-column">
+          <h4>Our Services</h4>
+          <div class="footer-links">
+            <a href="services.html">Mobile App Development</a>
+            <a href="services.html">Website Engineering</a>
+            <a href="services.html">App & Web Courses</a>
+            <a href="services.html">Social Media Automation</a>
+            <a href="services.html">Political Campaigns</a>
+          </div>
+        </div>
+
+        <div class="footer-column">
+          <h4>Contact & Location</h4>
+          <div style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.6;">
+            <p style="margin-bottom: 0.6rem;">
+              <strong style="color: #fff;">Address:</strong> First Floor, Haji Kader Baksh BDO Market, Nayab Wali Gali, City/Town: Nuh, District: Nuh, State: Haryana, PIN Code: 122107.
+            </p>
+            <p style="margin-bottom: 0.6rem;">
+              <strong style="color: #fff;">Phone:</strong> <a href="tel:+917404972405" style="color: var(--gold-accent);">+91 7404972405</a>
+            </p>
+            <p>
+              <strong style="color: #fff;">Email:</strong> <a href="mailto:parvejgroupofficial@gmail.com" style="color: var(--primary-accent);">parvejgroupofficial@gmail.com</a>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div>
+          Copyright &copy; 2026 <strong>PARVEJ GROUP</strong>. All Rights Reserved. Managed & Founded by <strong>MOHD PARVEJ</strong>.
+        </div>
+        <div class="footer-bottom-links">
+          <a href="privacy.html">Privacy Policy</a>
+          <span>•</span>
+          <a href="terms.html">Terms & Conditions</a>
+          <span>•</span>
+          <a href="sitemap.xml">Sitemap</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
