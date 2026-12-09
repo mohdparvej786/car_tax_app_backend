@@ -3,12 +3,11 @@ FROM golang:alpine AS builder
 
 WORKDIR /app
 
-ENV GOTOOLCHAIN=auto
-
 COPY go.mod go.sum ./
 RUN go mod download
 
-COPY . .
+COPY cmd/ ./cmd/
+COPY internal/ ./internal/
 
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o server ./cmd/server
 
@@ -19,7 +18,7 @@ RUN apk --no-cache add ca-certificates
 WORKDIR /app
 
 COPY --from=builder /app/server .
-COPY --from=builder /app/web ./web
+COPY ./web ./web
 
 EXPOSE 8080
 
