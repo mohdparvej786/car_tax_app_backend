@@ -149,7 +149,9 @@ func main() {
 	router.StaticFile("/sitemap.xml", "./web/website/sitemap.xml")
 
 	// Official Company Website Pages
-	router.StaticFile("/", "./web/website/index.html")
+	router.GET("/", func(c *gin.Context) {
+		c.File("./web/website/index.html")
+	})
 	router.StaticFile("/about", "./web/website/about.html")
 	router.StaticFile("/about.html", "./web/website/about.html")
 	router.StaticFile("/services", "./web/website/services.html")
