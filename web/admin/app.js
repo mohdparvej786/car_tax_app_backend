@@ -662,14 +662,58 @@ async function renderAppSettings() {
                     </div>
 
                     <!-- UPI Intent Fields -->
-                    <div id="gw-upi-fields" class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50 p-6 rounded-3xl border border-slate-200">
-                        <div>
-                            <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">UPI VPA Address</label>
-                            <input id="cfgUpiVpa" type="text" value="${s.UPIVpa || '9896386144@ybl'}" placeholder="9896386144@ybl" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold">
+                    <div id="gw-upi-fields" class="space-y-4 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                        <div class="flex items-center space-x-2 text-indigo-700 font-black text-xs uppercase tracking-wider">
+                            <i class="fas fa-qrcode"></i> <span>DIRECT UPI INTENT CREDENTIALS</span>
                         </div>
-                        <div>
-                            <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">UPI Payee Business Name</label>
-                            <input id="cfgUpiName" type="text" value="${s.UPIName || 'PARVEJ GROUP'}" placeholder="PARVEJ GROUP" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-[10px] font-black text-slate-600 uppercase tracking-widest block mb-1">UPI VPA Address (HDFC SmartHub / Business)</label>
+                                <input id="cfgUpiVpa" type="text" value="${s.UPIVpa || 'parvejgroup.36990394@hdfcbank'}" placeholder="parvejgroup.36990394@hdfcbank" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold text-slate-800">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-black text-slate-600 uppercase tracking-widest block mb-1">UPI Payee Business Name</label>
+                                <input id="cfgUpiName" type="text" value="${s.UPIName || 'PARVEJ GROUP'}" placeholder="PARVEJ GROUP" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold text-slate-800">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PhonePe Gateway Fields -->
+                    <div id="gw-phonepe-fields" class="space-y-4 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                        <div class="flex items-center space-x-2 text-purple-700 font-black text-xs uppercase tracking-wider">
+                            <i class="fas fa-mobile-alt"></i> <span>PHONEPE GATEWAY CREDENTIALS</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-[10px] font-black text-slate-600 uppercase tracking-widest block mb-1">PhonePe Merchant ID</label>
+                                <input id="cfgPhonePeMerchantId" type="text" value="${s.PhonePeMerchantID || ''}" placeholder="PGAT_MERCHANT_ID" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold text-slate-800">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Paytm Gateway Fields -->
+                    <div id="gw-paytm-fields" class="space-y-4 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                        <div class="flex items-center space-x-2 text-sky-700 font-black text-xs uppercase tracking-wider">
+                            <i class="fas fa-wallet"></i> <span>PAYTM GATEWAY CREDENTIALS</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-[10px] font-black text-slate-600 uppercase tracking-widest block mb-1">Paytm Merchant ID</label>
+                                <input id="cfgPaytmMerchantId" type="text" value="${s.PaytmMerchantID || ''}" placeholder="PAYTM_MID_xxxx" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold text-slate-800">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cashfree Fields -->
+                    <div id="gw-cashfree-fields" class="space-y-4 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                        <div class="flex items-center space-x-2 text-emerald-700 font-black text-xs uppercase tracking-wider">
+                            <i class="fas fa-money-bill-wave"></i> <span>CASHFREE PAYMENTS CREDENTIALS</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-[10px] font-black text-slate-600 uppercase tracking-widest block mb-1">Cashfree App ID</label>
+                                <input id="cfgCashfreeAppId" type="text" value="${s.CashfreeAppID || ''}" placeholder="CASHFREE_APP_ID" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold text-slate-800">
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -727,7 +771,10 @@ async function saveAppSettings() {
         razorpayKeyId: mode === 'live' ? liveKey : testKey,
         razorpayKeySecret: mode === 'live' ? liveSecret : testSecret,
         upiVpa: document.getElementById('cfgUpiVpa').value,
-        upiName: document.getElementById('cfgUpiName').value
+        upiName: document.getElementById('cfgUpiName').value,
+        phonepeMerchantId: document.getElementById('cfgPhonePeMerchantId') ? document.getElementById('cfgPhonePeMerchantId').value : '',
+        paytmMerchantId: document.getElementById('cfgPaytmMerchantId') ? document.getElementById('cfgPaytmMerchantId').value : '',
+        cashfreeAppId: document.getElementById('cfgCashfreeAppId') ? document.getElementById('cfgCashfreeAppId').value : ''
     };
 
     try {
