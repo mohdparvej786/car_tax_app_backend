@@ -89,18 +89,22 @@ func main() {
 
 	appSettingHandler := adminHandler.NewAppSettingHandler(
 		appConfigRepository,
+		appConfigService,
 	)
 
 	borderHandler := adminHandler.NewBorderHandler(
 		database.DB,
+		appConfigService,
 	)
 
 	capacityHandler := adminHandler.NewCapacityHandler(
 		database.DB,
+		appConfigService,
 	)
 
 	taxHandler := adminHandler.NewTaxHandler(
 		database.DB,
+		appConfigService,
 	)
 
 	requestHandler := adminHandler.NewRequestHandler(

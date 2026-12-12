@@ -7,15 +7,17 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/mps/car-tax-backend/internal/admin/dto"
 	"github.com/mps/car-tax-backend/internal/models"
+	"github.com/mps/car-tax-backend/internal/service"
 	"gorm.io/gorm"
 )
 
 type BorderHandler struct {
-	DB *gorm.DB
+	DB               *gorm.DB
+	AppConfigService *service.AppConfigService
 }
 
-func NewBorderHandler(db *gorm.DB) *BorderHandler {
-	return &BorderHandler{DB: db}
+func NewBorderHandler(db *gorm.DB, appConfigService *service.AppConfigService) *BorderHandler {
+	return &BorderHandler{DB: db, AppConfigService: appConfigService}
 }
 
 func (h *BorderHandler) GetBorders(c *gin.Context) {
@@ -53,6 +55,9 @@ func (h *BorderHandler) CreateBorder(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if h.AppConfigService != nil {
+		h.AppConfigService.InvalidateCache()
+	}
 	c.JSON(http.StatusCreated, border)
 }
 
@@ -72,11 +77,17 @@ func (h *BorderHandler) UpdateBorder(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if h.AppConfigService != nil {
+		h.AppConfigService.InvalidateCache()
+	}
 	c.JSON(http.StatusOK, gin.H{"message": "updated"})
 }
 
 func (h *BorderHandler) DeleteBorder(c *gin.Context) {
 	id, _ := strconv.Atoi(c.Param("id"))
 	h.DB.Delete(&models.EntryBorder{}, id)
+	if h.AppConfigService != nil {
+		h.AppConfigService.InvalidateCache()
+	}
 	c.JSON(http.StatusOK, gin.H{"message": "deleted"})
 }

@@ -6,14 +6,19 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/mps/car-tax-backend/internal/admin/dto"
 	"github.com/mps/car-tax-backend/internal/repository"
+	"github.com/mps/car-tax-backend/internal/service"
 )
 
 type AppSettingHandler struct {
-	Repo *repository.AppConfigRepository
+	Repo             *repository.AppConfigRepository
+	AppConfigService *service.AppConfigService
 }
 
-func NewAppSettingHandler(repo *repository.AppConfigRepository) *AppSettingHandler {
-	return &AppSettingHandler{Repo: repo}
+func NewAppSettingHandler(repo *repository.AppConfigRepository, appConfigService *service.AppConfigService) *AppSettingHandler {
+	return &AppSettingHandler{
+		Repo:             repo,
+		AppConfigService: appConfigService,
+	}
 }
 
 func (h *AppSettingHandler) GetAppSetting(c *gin.Context) {
@@ -59,6 +64,10 @@ func (h *AppSettingHandler) UpdateAppSetting(c *gin.Context) {
 	if err := h.Repo.UpdateAppSetting(setting); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
+	}
+
+	if h.AppConfigService != nil {
+		h.AppConfigService.InvalidateCache()
 	}
 
 	c.JSON(http.StatusOK, setting)

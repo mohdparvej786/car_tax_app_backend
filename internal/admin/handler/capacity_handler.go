@@ -6,15 +6,17 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/mps/car-tax-backend/internal/models"
+	"github.com/mps/car-tax-backend/internal/service"
 	"gorm.io/gorm"
 )
 
 type CapacityHandler struct {
-	DB *gorm.DB
+	DB               *gorm.DB
+	AppConfigService *service.AppConfigService
 }
 
-func NewCapacityHandler(db *gorm.DB) *CapacityHandler {
-	return &CapacityHandler{DB: db}
+func NewCapacityHandler(db *gorm.DB, appConfigService *service.AppConfigService) *CapacityHandler {
+	return &CapacityHandler{DB: db, AppConfigService: appConfigService}
 }
 
 func (h *CapacityHandler) GetCapacities(c *gin.Context) {
@@ -42,6 +44,9 @@ func (h *CapacityHandler) CreateCapacity(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if h.AppConfigService != nil {
+		h.AppConfigService.InvalidateCache()
+	}
 	c.JSON(http.StatusCreated, cap)
 }
 
@@ -53,6 +58,9 @@ func (h *CapacityHandler) UpdateStatus(c *gin.Context) {
 		return
 	}
 	h.DB.Model(&models.SeatCapacity{}).Where("id = ?", id).Update("is_active", req.IsActive)
+	if h.AppConfigService != nil {
+		h.AppConfigService.InvalidateCache()
+	}
 	c.JSON(http.StatusOK, gin.H{"message": "updated"})
 }
 
@@ -62,5 +70,8 @@ func (h *CapacityHandler) DeleteCapacity(c *gin.Context) {
 		tx.Where("seat_capacity_id = ?", id).Delete(&models.TaxRate{})
 		return tx.Delete(&models.SeatCapacity{}, id).Error
 	})
+	if h.AppConfigService != nil {
+		h.AppConfigService.InvalidateCache()
+	}
 	c.JSON(http.StatusOK, gin.H{"message": "deleted"})
 }

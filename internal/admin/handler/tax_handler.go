@@ -6,15 +6,17 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/mps/car-tax-backend/internal/models"
+	"github.com/mps/car-tax-backend/internal/service"
 	"gorm.io/gorm"
 )
 
 type TaxHandler struct {
-	DB *gorm.DB
+	DB               *gorm.DB
+	AppConfigService *service.AppConfigService
 }
 
-func NewTaxHandler(db *gorm.DB) *TaxHandler {
-	return &TaxHandler{DB: db}
+func NewTaxHandler(db *gorm.DB, appConfigService *service.AppConfigService) *TaxHandler {
+	return &TaxHandler{DB: db, AppConfigService: appConfigService}
 }
 
 func (h *TaxHandler) GetTaxRates(c *gin.Context) {
@@ -35,7 +37,6 @@ func (h *TaxHandler) GetTaxRates(c *gin.Context) {
 		return
 	}
 
-	// Deduplicate by TotalDays to clean up the view
 	uniqueRates := []models.TaxRate{}
 	seenDays := make(map[int]bool)
 	for _, r := range rates {
@@ -67,6 +68,10 @@ func (h *TaxHandler) SaveTaxRate(c *gin.Context) {
 		}
 	}
 
+	if h.AppConfigService != nil {
+		h.AppConfigService.InvalidateCache()
+	}
+
 	c.JSON(http.StatusOK, req)
 }
 
@@ -76,10 +81,12 @@ func (h *TaxHandler) DeleteTaxRate(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if h.AppConfigService != nil {
+		h.AppConfigService.InvalidateCache()
+	}
 	c.JSON(http.StatusOK, gin.H{"message": "deleted"})
 }
 
-// Old functions kept for compatibility if needed, but updated to use new models
 func (h *TaxHandler) GetTaxDurations(c *gin.Context) {
 	var durations []models.TaxDuration
 	h.DB.Find(&durations)
