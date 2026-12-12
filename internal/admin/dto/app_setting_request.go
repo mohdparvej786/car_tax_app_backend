@@ -15,6 +15,11 @@ type UpdateAppSettingRequest struct {
 	RazorpayLiveKeySecret string `json:"razorpayLiveKeySecret"`
 	RazorpayKeyID         string `json:"razorpayKeyId"`
 	RazorpayKeySecret     string `json:"razorpayKeySecret"`
+	UPIMode               string `json:"upiMode"`
+	UPITestVpa            string `json:"upiTestVpa"`
+	UPITestName           string `json:"upiTestName"`
+	UPILiveVpa            string `json:"upiLiveVpa"`
+	UPILiveName           string `json:"upiLiveName"`
 	UPIVpa                string `json:"upiVpa"`
 	UPIName               string `json:"upiName"`
 	PhonePeMerchantID     string `json:"phonepeMerchantId"`

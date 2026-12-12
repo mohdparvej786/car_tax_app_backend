@@ -114,11 +114,21 @@ func (s *AppConfigService) GetAppConfig() (*AppConfigResponse, error) {
 	}
 
 	upiVpa := setting.UPIVpa
+	if setting.UPIMode == "live" && setting.UPILiveVpa != "" {
+		upiVpa = setting.UPILiveVpa
+	} else if (setting.UPIMode == "test" || setting.UPIMode == "") && setting.UPITestVpa != "" {
+		upiVpa = setting.UPITestVpa
+	}
 	if upiVpa == "" {
 		upiVpa = "parvejgroup.36990394@hdfcbank"
 	}
 
 	upiName := setting.UPIName
+	if setting.UPIMode == "live" && setting.UPILiveName != "" {
+		upiName = setting.UPILiveName
+	} else if (setting.UPIMode == "test" || setting.UPIMode == "") && setting.UPITestName != "" {
+		upiName = setting.UPITestName
+	}
 	if upiName == "" {
 		upiName = "PARVEJ GROUP"
 	}

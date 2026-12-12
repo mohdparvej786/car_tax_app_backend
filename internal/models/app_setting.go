@@ -13,15 +13,22 @@ type AppSetting struct {
 	AppOffReason      string
 
 	ActivePaymentGateway  string `gorm:"default:'razorpay'"`
-	RazorpayMode          string `gorm:"default:'test'"` // "test" or "live"
+	RazorpayMode          string `gorm:"default:'live'"` // "test" or "live"
 	RazorpayTestKeyID     string
 	RazorpayTestKeySecret string
 	RazorpayLiveKeyID     string
 	RazorpayLiveKeySecret string
 	RazorpayKeyID         string
 	RazorpayKeySecret     string
+
+	UPIMode               string `gorm:"default:'live'"` // "test" or "live"
+	UPITestVpa            string
+	UPITestName           string
+	UPILiveVpa            string
+	UPILiveName           string
 	UPIVpa                string
 	UPIName               string
+
 	PhonePeMerchantID     string
 	PaytmMerchantID       string
 	CashfreeAppID         string

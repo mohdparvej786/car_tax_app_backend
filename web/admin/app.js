@@ -661,21 +661,61 @@ async function renderAppSettings() {
                         <input id="cfgRzpKeySecret" type="hidden" value="${s.RazorpayKeySecret || ''}">
                     </div>
 
-                    <!-- UPI Intent Fields -->
-                    <div id="gw-upi-fields" class="space-y-4 bg-slate-50 p-6 rounded-3xl border border-slate-200">
-                        <div class="flex items-center space-x-2 text-indigo-700 font-black text-xs uppercase tracking-wider">
-                            <i class="fas fa-qrcode"></i> <span>DIRECT UPI INTENT CREDENTIALS</span>
-                        </div>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Direct UPI Intent Fields with Mode Toggle & Separate Test/Live Inputs -->
+                    <div id="gw-upi-fields" class="space-y-6 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                        <!-- Mode Selector Banner -->
+                        <div class="flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
                             <div>
-                                <label class="text-[10px] font-black text-slate-600 uppercase tracking-widest block mb-1">UPI VPA Address (HDFC SmartHub / Business)</label>
-                                <input id="cfgUpiVpa" type="text" value="${s.UPIVpa || 'parvejgroup.36990394@hdfcbank'}" placeholder="parvejgroup.36990394@hdfcbank" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                <span class="text-[11px] font-black uppercase tracking-widest text-slate-700 block">Direct UPI Environment Mode</span>
+                                <span class="text-[10px] text-slate-500 font-bold">Select active VPA mode for mobile app requests</span>
                             </div>
-                            <div>
-                                <label class="text-[10px] font-black text-slate-600 uppercase tracking-widest block mb-1">UPI Payee Business Name</label>
-                                <input id="cfgUpiName" type="text" value="${s.UPIName || 'PARVEJ GROUP'}" placeholder="PARVEJ GROUP" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold text-slate-800">
+                            <div class="flex items-center space-x-3">
+                                <span id="upi-mode-label" class="text-xs font-black uppercase tracking-wider ${s.UPIMode === 'live' ? 'text-emerald-600' : 'text-amber-600'}">
+                                    ${s.UPIMode === 'live' ? '🟢 LIVE PRODUCTION VPA' : '🧪 TEST VPA'}
+                                </span>
+                                <label class="switch">
+                                    <input type="checkbox" id="cfgUpiModeSwitch" ${s.UPIMode === 'live' ? 'checked' : ''} onchange="toggleUpiMode(this)">
+                                    <span class="slider"></span>
+                                </label>
                             </div>
                         </div>
+
+                        <!-- TEST VPA CREDENTIALS -->
+                        <div class="p-5 rounded-2xl border-2 border-amber-200 bg-amber-50/40 space-y-4">
+                            <div class="flex items-center space-x-2 text-amber-700 font-black text-xs uppercase tracking-wider">
+                                <i class="fas fa-flask"></i> <span>TEST VPA CREDENTIALS</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="text-[10px] font-black text-amber-800 uppercase tracking-widest block mb-1">Test UPI VPA Address</label>
+                                    <input id="cfgUpiTestVpa" type="text" value="${s.UPITestVpa || '9896386144@ybl'}" placeholder="9896386144@ybl" class="w-full px-5 py-3 bg-white border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-amber-800 uppercase tracking-widest block mb-1">Test Payee Business Name</label>
+                                    <input id="cfgUpiTestName" type="text" value="${s.UPITestName || 'PARVEJ GROUP TEST'}" placeholder="PARVEJ GROUP TEST" class="w-full px-5 py-3 bg-white border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- LIVE VPA CREDENTIALS -->
+                        <div class="p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/40 space-y-4">
+                            <div class="flex items-center space-x-2 text-emerald-700 font-black text-xs uppercase tracking-wider">
+                                <i class="fas fa-shield-check"></i> <span>LIVE HDFC SMARTHUB PRODUCTION VPA</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="text-[10px] font-black text-emerald-800 uppercase tracking-widest block mb-1">Live UPI VPA Address (HDFC SmartHub)</label>
+                                    <input id="cfgUpiLiveVpa" type="text" value="${s.UPILiveVpa || 'parvejgroup.36990394@hdfcbank'}" placeholder="parvejgroup.36990394@hdfcbank" class="w-full px-5 py-3 bg-white border border-emerald-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-emerald-800 uppercase tracking-widest block mb-1">Live Payee Business Name</label>
+                                    <input id="cfgUpiLiveName" type="text" value="${s.UPILiveName || 'PARVEJ GROUP'}" placeholder="PARVEJ GROUP" class="w-full px-5 py-3 bg-white border border-emerald-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                            </div>
+                        </div>
+
+                        <input id="cfgUpiVpa" type="hidden" value="${s.UPIVpa || ''}">
+                        <input id="cfgUpiName" type="hidden" value="${s.UPIName || ''}">
                     </div>
 
                     <!-- PhonePe Gateway Fields -->
@@ -747,6 +787,23 @@ function toggleRzpMode(switchEl) {
     }
 }
 
+function toggleUpiMode(switchEl) {
+    const label = document.getElementById('upi-mode-label');
+    if (switchEl.checked) {
+        if (label) {
+            label.innerText = '🟢 LIVE PRODUCTION VPA';
+            label.className = 'text-xs font-black uppercase tracking-wider text-emerald-600';
+        }
+        showToast('LIVE VPA SELECTED', 'Active VPA set to HDFC SmartHub Live VPA. Click Save System Config!', 'success');
+    } else {
+        if (label) {
+            label.innerText = '🧪 TEST VPA';
+            label.className = 'text-xs font-black uppercase tracking-wider text-amber-600';
+        }
+        showToast('TEST VPA SELECTED', 'Active VPA set to TEST VPA. Click Save System Config!', 'info');
+    }
+}
+
 async function saveAppSettings() {
     const isLive = document.getElementById('cfgRzpModeSwitch') ? document.getElementById('cfgRzpModeSwitch').checked : false;
     const mode = isLive ? 'live' : 'test';
@@ -754,6 +811,13 @@ async function saveAppSettings() {
     const testSecret = document.getElementById('cfgRzpTestKeySecret') ? document.getElementById('cfgRzpTestKeySecret').value : '';
     const liveKey = document.getElementById('cfgRzpLiveKeyId') ? document.getElementById('cfgRzpLiveKeyId').value : '';
     const liveSecret = document.getElementById('cfgRzpLiveKeySecret') ? document.getElementById('cfgRzpLiveKeySecret').value : '';
+
+    const isUpiLive = document.getElementById('cfgUpiModeSwitch') ? document.getElementById('cfgUpiModeSwitch').checked : false;
+    const upiMode = isUpiLive ? 'live' : 'test';
+    const upiTestVpa = document.getElementById('cfgUpiTestVpa') ? document.getElementById('cfgUpiTestVpa').value : '';
+    const upiTestName = document.getElementById('cfgUpiTestName') ? document.getElementById('cfgUpiTestName').value : '';
+    const upiLiveVpa = document.getElementById('cfgUpiLiveVpa') ? document.getElementById('cfgUpiLiveVpa').value : '';
+    const upiLiveName = document.getElementById('cfgUpiLiveName') ? document.getElementById('cfgUpiLiveName').value : '';
 
     const body = {
         appVersion: document.getElementById('cfgVersion').value,
@@ -770,8 +834,13 @@ async function saveAppSettings() {
         razorpayLiveKeySecret: liveSecret,
         razorpayKeyId: mode === 'live' ? liveKey : testKey,
         razorpayKeySecret: mode === 'live' ? liveSecret : testSecret,
-        upiVpa: document.getElementById('cfgUpiVpa').value,
-        upiName: document.getElementById('cfgUpiName').value,
+        upiMode: upiMode,
+        upiTestVpa: upiTestVpa,
+        upiTestName: upiTestName,
+        upiLiveVpa: upiLiveVpa,
+        upiLiveName: upiLiveName,
+        upiVpa: upiMode === 'live' ? upiLiveVpa : upiTestVpa,
+        upiName: upiMode === 'live' ? upiLiveName : upiTestName,
         phonepeMerchantId: document.getElementById('cfgPhonePeMerchantId') ? document.getElementById('cfgPhonePeMerchantId').value : '',
         paytmMerchantId: document.getElementById('cfgPaytmMerchantId') ? document.getElementById('cfgPaytmMerchantId').value : '',
         cashfreeAppId: document.getElementById('cfgCashfreeAppId') ? document.getElementById('cfgCashfreeAppId').value : ''

@@ -54,6 +54,7 @@ func (h *AppSettingHandler) UpdateAppSetting(c *gin.Context) {
 		setting.ActivePaymentGateway = req.ActivePaymentGateway
 	}
 
+	// Razorpay Mode & Credentials Sync
 	if req.RazorpayMode != "" {
 		setting.RazorpayMode = req.RazorpayMode
 	}
@@ -66,7 +67,6 @@ func (h *AppSettingHandler) UpdateAppSetting(c *gin.Context) {
 	}
 	setting.RazorpayLiveKeySecret = req.RazorpayLiveKeySecret
 
-	// Auto-select active Key ID based on selected mode ("test" vs "live")
 	if setting.RazorpayMode == "live" {
 		if setting.RazorpayLiveKeyID != "" {
 			setting.RazorpayKeyID = setting.RazorpayLiveKeyID
@@ -90,8 +90,46 @@ func (h *AppSettingHandler) UpdateAppSetting(c *gin.Context) {
 		setting.RazorpayKeySecret = req.RazorpayKeySecret
 	}
 
-	setting.UPIVpa = req.UPIVpa
-	setting.UPIName = req.UPIName
+	// UPI Mode & Credentials Sync
+	if req.UPIMode != "" {
+		setting.UPIMode = req.UPIMode
+	}
+	if req.UPITestVpa != "" {
+		setting.UPITestVpa = req.UPITestVpa
+	}
+	if req.UPITestName != "" {
+		setting.UPITestName = req.UPITestName
+	}
+	if req.UPILiveVpa != "" {
+		setting.UPILiveVpa = req.UPILiveVpa
+	}
+	if req.UPILiveName != "" {
+		setting.UPILiveName = req.UPILiveName
+	}
+
+	if setting.UPIMode == "live" {
+		if setting.UPILiveVpa != "" {
+			setting.UPIVpa = setting.UPILiveVpa
+		}
+		if setting.UPILiveName != "" {
+			setting.UPIName = setting.UPILiveName
+		}
+	} else {
+		if setting.UPITestVpa != "" {
+			setting.UPIVpa = setting.UPITestVpa
+		}
+		if setting.UPITestName != "" {
+			setting.UPIName = setting.UPITestName
+		}
+	}
+
+	if req.UPIVpa != "" {
+		setting.UPIVpa = req.UPIVpa
+	}
+	if req.UPIName != "" {
+		setting.UPIName = req.UPIName
+	}
+
 	setting.PhonePeMerchantID = req.PhonePeMerchantID
 	setting.PaytmMerchantID = req.PaytmMerchantID
 	setting.CashfreeAppID = req.CashfreeAppID

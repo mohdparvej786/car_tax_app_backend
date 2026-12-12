@@ -28,6 +28,11 @@ func SeedData(db *gorm.DB) {
 			RazorpayTestKeyID:    "rzp_test_5g2K418J9h4Fkl",
 			RazorpayLiveKeyID:    "rzp_live_UBHsscdXYSISp1",
 			RazorpayKeyID:        "rzp_live_UBHsscdXYSISp1",
+			UPIMode:              "live",
+			UPITestVpa:           "9896386144@ybl",
+			UPITestName:          "PARVEJ GROUP TEST",
+			UPILiveVpa:           "parvejgroup.36990394@hdfcbank",
+			UPILiveName:          "PARVEJ GROUP",
 			UPIVpa:               "parvejgroup.36990394@hdfcbank",
 			UPIName:              "PARVEJ GROUP",
 			IsActive:             true,
@@ -41,6 +46,26 @@ func SeedData(db *gorm.DB) {
 		}
 		if setting.UPIName == "" {
 			setting.UPIName = "PARVEJ GROUP"
+			updated = true
+		}
+		if setting.UPILiveVpa == "" {
+			setting.UPILiveVpa = "parvejgroup.36990394@hdfcbank"
+			updated = true
+		}
+		if setting.UPILiveName == "" {
+			setting.UPILiveName = "PARVEJ GROUP"
+			updated = true
+		}
+		if setting.UPITestVpa == "" {
+			setting.UPITestVpa = "9896386144@ybl"
+			updated = true
+		}
+		if setting.UPITestName == "" {
+			setting.UPITestName = "PARVEJ GROUP TEST"
+			updated = true
+		}
+		if setting.UPIMode == "" {
+			setting.UPIMode = "live"
 			updated = true
 		}
 		if setting.RazorpayTestKeyID == "" {
