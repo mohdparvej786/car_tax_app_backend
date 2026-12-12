@@ -606,9 +606,20 @@ async function renderAppSettings() {
 
                     <!-- Razorpay Fields -->
                     <div id="gw-razorpay-fields" class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                        <div class="col-span-1 md:col-span-2 flex items-center justify-between pb-3 border-b border-slate-200">
+                            <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">1-Click Mode Presets:</span>
+                            <div class="flex space-x-3">
+                                <button type="button" onclick="setRzpPreset('test')" class="px-3.5 py-1.5 bg-amber-500 text-white rounded-xl text-[10px] font-bold shadow-sm hover:bg-amber-600 transition-all">
+                                    <i class="fas fa-flask mr-1"></i> Load Test Key
+                                </button>
+                                <button type="button" onclick="setRzpPreset('live')" class="px-3.5 py-1.5 bg-emerald-600 text-white rounded-xl text-[10px] font-bold shadow-sm hover:bg-emerald-700 transition-all">
+                                    <i class="fas fa-shield-check mr-1"></i> Load Live Key (rzp_live_UBHsscdXYSISp1)
+                                </button>
+                            </div>
+                        </div>
                         <div>
                             <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Razorpay Key ID (Test/Live)</label>
-                            <input id="cfgRzpKeyId" type="text" value="${s.RazorpayKeyID || 'rzp_test_5g2K418J9h4Fkl'}" placeholder="rzp_test_xxxx" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold">
+                            <input id="cfgRzpKeyId" type="text" value="${s.RazorpayKeyID || 'rzp_live_UBHsscdXYSISp1'}" placeholder="rzp_live_xxx / rzp_test_xxx" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold">
                         </div>
                         <div>
                             <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Razorpay Key Secret</label>
@@ -638,6 +649,18 @@ async function renderAppSettings() {
         </div>`;
     } catch (e) {
         showToast('ERROR', e.message, 'error');
+    }
+}
+
+function setRzpPreset(mode) {
+    const keyInput = document.getElementById('cfgRzpKeyId');
+    if (!keyInput) return;
+    if (mode === 'test') {
+        keyInput.value = 'rzp_test_5g2K418J9h4Fkl';
+        showToast('TEST KEY LOADED', 'Razorpay Test Key (rzp_test_5g2K418J9h4Fkl) loaded. Click Save System Config!', 'info');
+    } else if (mode === 'live') {
+        keyInput.value = 'rzp_live_UBHsscdXYSISp1';
+        showToast('LIVE KEY LOADED', 'Razorpay Live Key (rzp_live_UBHsscdXYSISp1) loaded. Click Save System Config!', 'success');
     }
 }
 
