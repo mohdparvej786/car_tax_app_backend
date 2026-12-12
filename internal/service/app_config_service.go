@@ -104,6 +104,11 @@ func (s *AppConfigService) GetAppConfig() (*AppConfigResponse, error) {
 	}
 
 	rzpKey := setting.RazorpayKeyID
+	if setting.RazorpayMode == "live" && setting.RazorpayLiveKeyID != "" {
+		rzpKey = setting.RazorpayLiveKeyID
+	} else if (setting.RazorpayMode == "test" || setting.RazorpayMode == "") && setting.RazorpayTestKeyID != "" {
+		rzpKey = setting.RazorpayTestKeyID
+	}
 	if rzpKey == "" {
 		rzpKey = "rzp_test_5g2K418J9h4Fkl"
 	}

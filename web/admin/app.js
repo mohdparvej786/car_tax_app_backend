@@ -604,27 +604,61 @@ async function renderAppSettings() {
                         </select>
                     </div>
 
-                    <!-- Razorpay Fields -->
-                    <div id="gw-razorpay-fields" class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50 p-6 rounded-3xl border border-slate-200">
-                        <div class="col-span-1 md:col-span-2 flex items-center justify-between pb-3 border-b border-slate-200">
-                            <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">1-Click Mode Presets:</span>
-                            <div class="flex space-x-3">
-                                <button type="button" onclick="setRzpPreset('test')" class="px-3.5 py-1.5 bg-amber-500 text-white rounded-xl text-[10px] font-bold shadow-sm hover:bg-amber-600 transition-all">
-                                    <i class="fas fa-flask mr-1"></i> Load Test Key
-                                </button>
-                                <button type="button" onclick="setRzpPreset('live')" class="px-3.5 py-1.5 bg-emerald-600 text-white rounded-xl text-[10px] font-bold shadow-sm hover:bg-emerald-700 transition-all">
-                                    <i class="fas fa-shield-check mr-1"></i> Load Live Key (rzp_live_UBHsscdXYSISp1)
-                                </button>
+                    <!-- Razorpay Fields with Environment Toggle & Separate Test/Live Inputs -->
+                    <div id="gw-razorpay-fields" class="space-y-6 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                        <!-- Mode Selector Banner -->
+                        <div class="flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                            <div>
+                                <span class="text-[11px] font-black uppercase tracking-widest text-slate-700 block">Razorpay Environment Mode</span>
+                                <span class="text-[10px] text-slate-500 font-bold">Select active mode for mobile app requests</span>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <span id="rzp-mode-label" class="text-xs font-black uppercase tracking-wider ${s.RazorpayMode === 'live' ? 'text-emerald-600' : 'text-amber-600'}">
+                                    ${s.RazorpayMode === 'live' ? '🟢 LIVE PRODUCTION' : '🧪 TEST MODE'}
+                                </span>
+                                <label class="switch">
+                                    <input type="checkbox" id="cfgRzpModeSwitch" ${s.RazorpayMode === 'live' ? 'checked' : ''} onchange="toggleRzpMode(this)">
+                                    <span class="slider"></span>
+                                </label>
                             </div>
                         </div>
-                        <div>
-                            <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Razorpay Key ID (Test/Live)</label>
-                            <input id="cfgRzpKeyId" type="text" value="${s.RazorpayKeyID || 'rzp_live_UBHsscdXYSISp1'}" placeholder="rzp_live_xxx / rzp_test_xxx" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold">
+
+                        <!-- TEST ENVIRONMENT CREDENTIALS -->
+                        <div class="p-5 rounded-2xl border-2 border-amber-200 bg-amber-50/40 space-y-4">
+                            <div class="flex items-center space-x-2 text-amber-700 font-black text-xs uppercase tracking-wider">
+                                <i class="fas fa-flask"></i> <span>TEST ENVIRONMENT CREDENTIALS</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="text-[10px] font-black text-amber-800 uppercase tracking-widest block mb-1">Razorpay Test Key ID</label>
+                                    <input id="cfgRzpTestKeyId" type="text" value="${s.RazorpayTestKeyID || 'rzp_test_5g2K418J9h4Fkl'}" placeholder="rzp_test_5g2K418J9h4Fkl" class="w-full px-5 py-3 bg-white border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-amber-800 uppercase tracking-widest block mb-1">Razorpay Test Key Secret</label>
+                                    <input id="cfgRzpTestKeySecret" type="password" value="${s.RazorpayTestKeySecret || ''}" placeholder="••••••••••••" class="w-full px-5 py-3 bg-white border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                            </div>
                         </div>
-                        <div>
-                            <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Razorpay Key Secret</label>
-                            <input id="cfgRzpKeySecret" type="password" value="${s.RazorpayKeySecret || ''}" placeholder="••••••••••••" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold">
+
+                        <!-- LIVE PRODUCTION CREDENTIALS -->
+                        <div class="p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/40 space-y-4">
+                            <div class="flex items-center space-x-2 text-emerald-700 font-black text-xs uppercase tracking-wider">
+                                <i class="fas fa-shield-check"></i> <span>LIVE PRODUCTION CREDENTIALS</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="text-[10px] font-black text-emerald-800 uppercase tracking-widest block mb-1">Razorpay Live Key ID</label>
+                                    <input id="cfgRzpLiveKeyId" type="text" value="${s.RazorpayLiveKeyID || 'rzp_live_UBHsscdXYSISp1'}" placeholder="rzp_live_UBHsscdXYSISp1" class="w-full px-5 py-3 bg-white border border-emerald-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-emerald-800 uppercase tracking-widest block mb-1">Razorpay Live Key Secret</label>
+                                    <input id="cfgRzpLiveKeySecret" type="password" value="${s.RazorpayLiveKeySecret || ''}" placeholder="••••••••••••" class="w-full px-5 py-3 bg-white border border-emerald-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                            </div>
                         </div>
+
+                        <input id="cfgRzpKeyId" type="hidden" value="${s.RazorpayKeyID || ''}">
+                        <input id="cfgRzpKeySecret" type="hidden" value="${s.RazorpayKeySecret || ''}">
                     </div>
 
                     <!-- UPI Intent Fields -->
@@ -652,19 +686,31 @@ async function renderAppSettings() {
     }
 }
 
-function setRzpPreset(mode) {
-    const keyInput = document.getElementById('cfgRzpKeyId');
-    if (!keyInput) return;
-    if (mode === 'test') {
-        keyInput.value = 'rzp_test_5g2K418J9h4Fkl';
-        showToast('TEST KEY LOADED', 'Razorpay Test Key (rzp_test_5g2K418J9h4Fkl) loaded. Click Save System Config!', 'info');
-    } else if (mode === 'live') {
-        keyInput.value = 'rzp_live_UBHsscdXYSISp1';
-        showToast('LIVE KEY LOADED', 'Razorpay Live Key (rzp_live_UBHsscdXYSISp1) loaded. Click Save System Config!', 'success');
+function toggleRzpMode(switchEl) {
+    const label = document.getElementById('rzp-mode-label');
+    if (switchEl.checked) {
+        if (label) {
+            label.innerText = '🟢 LIVE PRODUCTION';
+            label.className = 'text-xs font-black uppercase tracking-wider text-emerald-600';
+        }
+        showToast('LIVE MODE SELECTED', 'Active mode set to LIVE PRODUCTION. Click Save System Config!', 'success');
+    } else {
+        if (label) {
+            label.innerText = '🧪 TEST MODE';
+            label.className = 'text-xs font-black uppercase tracking-wider text-amber-600';
+        }
+        showToast('TEST MODE SELECTED', 'Active mode set to TEST MODE. Click Save System Config!', 'info');
     }
 }
 
 async function saveAppSettings() {
+    const isLive = document.getElementById('cfgRzpModeSwitch') ? document.getElementById('cfgRzpModeSwitch').checked : false;
+    const mode = isLive ? 'live' : 'test';
+    const testKey = document.getElementById('cfgRzpTestKeyId') ? document.getElementById('cfgRzpTestKeyId').value : '';
+    const testSecret = document.getElementById('cfgRzpTestKeySecret') ? document.getElementById('cfgRzpTestKeySecret').value : '';
+    const liveKey = document.getElementById('cfgRzpLiveKeyId') ? document.getElementById('cfgRzpLiveKeyId').value : '';
+    const liveSecret = document.getElementById('cfgRzpLiveKeySecret') ? document.getElementById('cfgRzpLiveKeySecret').value : '';
+
     const body = {
         appVersion: document.getElementById('cfgVersion').value,
         appChargeFee: document.getElementById('cfgAppCharge').value,
@@ -673,8 +719,13 @@ async function saveAppSettings() {
         appOnOffFunction: document.getElementById('cfgAppOnOff').value,
         appOffReason: document.getElementById('cfgOffReason').value,
         activePaymentGateway: document.getElementById('cfgActiveGw').value,
-        razorpayKeyId: document.getElementById('cfgRzpKeyId').value,
-        razorpayKeySecret: document.getElementById('cfgRzpKeySecret').value,
+        razorpayMode: mode,
+        razorpayTestKeyId: testKey,
+        razorpayTestKeySecret: testSecret,
+        razorpayLiveKeyId: liveKey,
+        razorpayLiveKeySecret: liveSecret,
+        razorpayKeyId: mode === 'live' ? liveKey : testKey,
+        razorpayKeySecret: mode === 'live' ? liveSecret : testSecret,
         upiVpa: document.getElementById('cfgUpiVpa').value,
         upiName: document.getElementById('cfgUpiName').value
     };
@@ -686,7 +737,7 @@ async function saveAppSettings() {
             body: JSON.stringify(body)
         });
         if (res.ok) {
-            showToast('SUCCESS', 'System configuration updated', 'success');
+            showToast('SUCCESS', `System configuration updated! Active Mode: ${mode.toUpperCase()}`, 'success');
         } else {
             showToast('FAILED', 'Could not update settings', 'error');
         }

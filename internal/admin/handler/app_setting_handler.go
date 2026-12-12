@@ -53,8 +53,43 @@ func (h *AppSettingHandler) UpdateAppSetting(c *gin.Context) {
 	if req.ActivePaymentGateway != "" {
 		setting.ActivePaymentGateway = req.ActivePaymentGateway
 	}
-	setting.RazorpayKeyID = req.RazorpayKeyID
-	setting.RazorpayKeySecret = req.RazorpayKeySecret
+
+	if req.RazorpayMode != "" {
+		setting.RazorpayMode = req.RazorpayMode
+	}
+	if req.RazorpayTestKeyID != "" {
+		setting.RazorpayTestKeyID = req.RazorpayTestKeyID
+	}
+	setting.RazorpayTestKeySecret = req.RazorpayTestKeySecret
+	if req.RazorpayLiveKeyID != "" {
+		setting.RazorpayLiveKeyID = req.RazorpayLiveKeyID
+	}
+	setting.RazorpayLiveKeySecret = req.RazorpayLiveKeySecret
+
+	// Auto-select active Key ID based on selected mode ("test" vs "live")
+	if setting.RazorpayMode == "live" {
+		if setting.RazorpayLiveKeyID != "" {
+			setting.RazorpayKeyID = setting.RazorpayLiveKeyID
+		}
+		if setting.RazorpayLiveKeySecret != "" {
+			setting.RazorpayKeySecret = setting.RazorpayLiveKeySecret
+		}
+	} else {
+		if setting.RazorpayTestKeyID != "" {
+			setting.RazorpayKeyID = setting.RazorpayTestKeyID
+		}
+		if setting.RazorpayTestKeySecret != "" {
+			setting.RazorpayKeySecret = setting.RazorpayTestKeySecret
+		}
+	}
+
+	if req.RazorpayKeyID != "" {
+		setting.RazorpayKeyID = req.RazorpayKeyID
+	}
+	if req.RazorpayKeySecret != "" {
+		setting.RazorpayKeySecret = req.RazorpayKeySecret
+	}
+
 	setting.UPIVpa = req.UPIVpa
 	setting.UPIName = req.UPIName
 	setting.PhonePeMerchantID = req.PhonePeMerchantID
