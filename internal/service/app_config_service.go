@@ -1,11 +1,18 @@
 package service
 
 import (
+	"sync"
+	"time"
+
 	"github.com/mps/car-tax-backend/internal/repository"
 )
 
 type AppConfigService struct {
 	Repo *repository.AppConfigRepository
+
+	cacheMutex  sync.RWMutex
+	cachedResp  *AppConfigResponse
+	lastFetched time.Time
 }
 
 func NewAppConfigService(
@@ -15,6 +22,12 @@ func NewAppConfigService(
 	return &AppConfigService{
 		Repo: repo,
 	}
+}
+
+func (s *AppConfigService) InvalidateCache() {
+	s.cacheMutex.Lock()
+	defer s.cacheMutex.Unlock()
+	s.cachedResp = nil
 }
 
 // Android Response
@@ -64,6 +77,14 @@ type DurationResponse struct {
 }
 
 func (s *AppConfigService) GetAppConfig() (*AppConfigResponse, error) {
+
+	s.cacheMutex.RLock()
+	if s.cachedResp != nil && time.Since(s.lastFetched) < 2*time.Minute {
+		resp := s.cachedResp
+		s.cacheMutex.RUnlock()
+		return resp, nil
+	}
+	s.cacheMutex.RUnlock()
 
 	setting, err := s.Repo.GetAppSetting()
 
@@ -182,6 +203,11 @@ func (s *AppConfigService) GetAppConfig() (*AppConfigResponse, error) {
 			)
 
 	}
+
+	s.cacheMutex.Lock()
+	s.cachedResp = response
+	s.lastFetched = time.Now()
+	s.cacheMutex.Unlock()
 
 	return response, nil
 }

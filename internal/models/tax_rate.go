@@ -5,9 +5,9 @@ import "time"
 type TaxRate struct {
 	ID uint `gorm:"primaryKey" json:"id"`
 
-	StateID uint `json:"stateId"`
+	StateID uint `gorm:"index" json:"stateId"`
 
-	SeatCapacityID uint `json:"seatCapacityId"`
+	SeatCapacityID uint `gorm:"index" json:"seatCapacityId"`
 
 	DurationName string `json:"durationName"`
 
@@ -15,9 +15,9 @@ type TaxRate struct {
 
 	TotalPayment string `json:"totalPayment"`
 
-	DisplayOrder int `json:"displayOrder"`
+	DisplayOrder int `gorm:"index" json:"displayOrder"`
 
-	IsActive bool `gorm:"default:true" json:"isActive"`
+	IsActive bool `gorm:"index;default:true" json:"isActive"`
 
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`

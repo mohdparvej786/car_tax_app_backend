@@ -5,13 +5,13 @@ import "time"
 type EntryBorder struct {
 	ID uint `gorm:"primaryKey"`
 
-	StateID uint
+	StateID uint `gorm:"index"`
 
 	BorderName string
 
-	DisplayOrder int
+	DisplayOrder int `gorm:"index"`
 
-	IsActive bool
+	IsActive bool `gorm:"index;default:true"`
 
 	CreatedAt time.Time
 	UpdatedAt time.Time

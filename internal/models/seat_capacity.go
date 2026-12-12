@@ -5,13 +5,13 @@ import "time"
 type SeatCapacity struct {
 	ID uint `gorm:"primaryKey"`
 
-	StateID uint
+	StateID uint `gorm:"index"`
 
 	SeatCapacityName string
 
-	DisplayOrder int
+	DisplayOrder int `gorm:"index"`
 
-	IsActive bool
+	IsActive bool `gorm:"index;default:true"`
 
 	TaxRates []TaxRate
 
