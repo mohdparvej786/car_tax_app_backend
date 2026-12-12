@@ -73,10 +73,10 @@ func Connect(cfg *config.Config) {
 func configureConnectionPool(db *sql.DB) {
 
 	db.SetMaxOpenConns(50)
-	db.SetMaxIdleConns(10)
+	db.SetMaxIdleConns(25)
 
-	db.SetConnMaxLifetime(1 * time.Hour)
-	db.SetConnMaxIdleTime(30 * time.Minute)
+	db.SetConnMaxLifetime(30 * time.Minute)
+	db.SetConnMaxIdleTime(15 * time.Minute)
 
 	err := db.Ping()
 	if err != nil {

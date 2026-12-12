@@ -23,6 +23,10 @@ func main() {
 
 	cfg := config.LoadConfig()
 
+	if cfg.AppEnv == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
 	database.Connect(cfg)
 
 	// Database Migration
