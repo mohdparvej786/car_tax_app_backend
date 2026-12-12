@@ -14,24 +14,51 @@ func SeedData(db *gorm.DB) {
 	// APP SETTINGS
 	// =========================
 
-	var appCount int64
-
-	db.Model(&models.AppSetting{}).Count(&appCount)
-
-	if appCount == 0 {
-
+	var setting models.AppSetting
+	if err := db.First(&setting).Error; err != nil {
 		db.Create(&models.AppSetting{
-
-			AppVersion:        "1.0.0+1",
-			AppChargeFee:      "20",
-			PaymentGatewayFee: "2%",
-			GST:               "18%",
-			AppOnOffFunction:  "on",
-			AppOffReason:      "",
-			IsActive:          true,
+			AppVersion:           "1.0.0+1",
+			AppChargeFee:         "20",
+			PaymentGatewayFee:    "2%",
+			GST:                  "18%",
+			AppOnOffFunction:     "on",
+			AppOffReason:         "",
+			ActivePaymentGateway: "razorpay",
+			RazorpayMode:         "live",
+			RazorpayTestKeyID:    "rzp_test_5g2K418J9h4Fkl",
+			RazorpayLiveKeyID:    "rzp_live_UBHsscdXYSISp1",
+			RazorpayKeyID:        "rzp_live_UBHsscdXYSISp1",
+			UPIVpa:               "parvejgroup.36990394@hdfcbank",
+			UPIName:              "PARVEJ GROUP",
+			IsActive:             true,
 		})
-
 		log.Println("✅ App Setting Added")
+	} else {
+		updated := false
+		if setting.UPIVpa == "" || setting.UPIVpa == "9896386144@ybl" {
+			setting.UPIVpa = "parvejgroup.36990394@hdfcbank"
+			updated = true
+		}
+		if setting.UPIName == "" {
+			setting.UPIName = "PARVEJ GROUP"
+			updated = true
+		}
+		if setting.RazorpayTestKeyID == "" {
+			setting.RazorpayTestKeyID = "rzp_test_5g2K418J9h4Fkl"
+			updated = true
+		}
+		if setting.RazorpayLiveKeyID == "" {
+			setting.RazorpayLiveKeyID = "rzp_live_UBHsscdXYSISp1"
+			updated = true
+		}
+		if setting.RazorpayMode == "" {
+			setting.RazorpayMode = "live"
+			updated = true
+		}
+		if updated {
+			db.Save(&setting)
+			log.Println("✅ App Setting Defaults Updated")
+		}
 	}
 
 	// =========================
