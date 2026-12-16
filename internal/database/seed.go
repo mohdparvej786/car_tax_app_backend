@@ -68,6 +68,18 @@ func SeedData(db *gorm.DB) {
 			setting.UPIMode = "live"
 			updated = true
 		}
+		if setting.HDFCMerchantID == "" {
+			setting.HDFCMerchantID = "HDFC_SMART_MID_36990394"
+			updated = true
+		}
+		if setting.HDFCPaymentLinkUrl == "" {
+			setting.HDFCPaymentLinkUrl = "https://smartgateway.hdfcbank.com/session"
+			updated = true
+		}
+		if setting.HDFCSmartGatewayMode == "" {
+			setting.HDFCSmartGatewayMode = "live"
+			updated = true
+		}
 		if setting.RazorpayTestKeyID == "" {
 			setting.RazorpayTestKeyID = "rzp_test_5g2K418J9h4Fkl"
 			updated = true
