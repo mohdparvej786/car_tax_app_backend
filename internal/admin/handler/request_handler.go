@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -57,14 +58,18 @@ func (h *RequestHandler) GetDriverDetails(c *gin.Context) {
 }
 
 func (h *RequestHandler) UploadDriverPDF(c *gin.Context) {
-	id := c.Param("id")
+	idStr := c.Param("id")
+	id, _ := strconv.Atoi(idStr)
+
 	file, err := c.FormFile("pdf")
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "No file uploaded"})
 		return
 	}
 
-	filename := fmt.Sprintf("pdf_tax_%s.pdf", id)
+	_ = os.MkdirAll("./uploads/pdfs", 0755)
+
+	filename := fmt.Sprintf("pdf_tax_%s.pdf", idStr)
 	dst := filepath.Join("./uploads/pdfs", filename)
 
 	if err := c.SaveUploadedFile(file, dst); err != nil {
@@ -72,7 +77,15 @@ func (h *RequestHandler) UploadDriverPDF(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "File uploaded", "url": "/api/v1/admin/pdfs/" + filename})
+	// Auto update status to SUCCESS on PDF upload
+	_ = h.DriverRepo.UpdateStatus(uint(id), models.PaymentStatusSuccess)
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Tax Receipt PDF uploaded successfully",
+		"url":     "/api/v1/admin/pdfs/" + filename,
+		"hasPdf":  true,
+		"status":  models.PaymentStatusSuccess,
+	})
 }
 
 func (h *RequestHandler) UpdateDriverStatus(c *gin.Context) {
@@ -113,7 +126,6 @@ func (h *RequestHandler) GetInsuranceRequests(c *gin.Context) {
 		return
 	}
 
-	// Check if PDF exists
 	type ResponseIns struct {
 		models.InsuranceRequest
 		HasPDF bool `json:"hasPdf"`
@@ -121,11 +133,13 @@ func (h *RequestHandler) GetInsuranceRequests(c *gin.Context) {
 
 	response := make([]ResponseIns, len(reqs))
 	for i, r := range reqs {
-		pdfPath := fmt.Sprintf("./uploads/pdfs/pdf_ins_%d.pdf", r.ID)
-		_, err := os.Stat(pdfPath)
+		pdfPathPolicy := fmt.Sprintf("./uploads/pdfs/pdf_policy_%d.pdf", r.ID)
+		pdfPathIns := fmt.Sprintf("./uploads/pdfs/pdf_ins_%d.pdf", r.ID)
+		_, errPolicy := os.Stat(pdfPathPolicy)
+		_, errIns := os.Stat(pdfPathIns)
 		response[i] = ResponseIns{
 			InsuranceRequest: r,
-			HasPDF:           err == nil,
+			HasPDF:           errPolicy == nil || errIns == nil,
 		}
 	}
 
@@ -133,22 +147,38 @@ func (h *RequestHandler) GetInsuranceRequests(c *gin.Context) {
 }
 
 func (h *RequestHandler) UploadInsurancePDF(c *gin.Context) {
-	id := c.Param("id")
+	idStr := c.Param("id")
+	id, _ := strconv.Atoi(idStr)
+
 	file, err := c.FormFile("pdf")
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "No file uploaded"})
 		return
 	}
 
-	filename := fmt.Sprintf("pdf_ins_%s.pdf", id)
-	dst := filepath.Join("./uploads/pdfs", filename)
+	_ = os.MkdirAll("./uploads/pdfs", 0755)
 
-	if err := c.SaveUploadedFile(file, dst); err != nil {
+	filenamePolicy := fmt.Sprintf("pdf_policy_%s.pdf", idStr)
+	dstPolicy := filepath.Join("./uploads/pdfs", filenamePolicy)
+
+	if err := c.SaveUploadedFile(file, dstPolicy); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save file"})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "File uploaded", "url": "/api/v1/admin/pdfs/" + filename})
+	// Copy to pdf_ins_<id>.pdf for backward compatibility
+	dstIns := filepath.Join("./uploads/pdfs", fmt.Sprintf("pdf_ins_%s.pdf", idStr))
+	_ = copyFile(dstPolicy, dstIns)
+
+	// Auto update status to SUCCESS on Policy PDF upload
+	_ = h.InsuranceRepo.UpdateStatus(uint(id), "SUCCESS")
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Policy PDF uploaded successfully",
+		"url":     "/api/v1/admin/pdfs/" + filenamePolicy,
+		"hasPdf":  true,
+		"status":  "SUCCESS",
+	})
 }
 
 func (h *RequestHandler) UpdateInsuranceStatus(c *gin.Context) {
@@ -175,4 +205,21 @@ func (h *RequestHandler) DeleteInsuranceRequest(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "deleted"})
+}
+
+func copyFile(src, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+
+	out, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	_, err = io.Copy(out, in)
+	return err
 }
