@@ -29,10 +29,16 @@ type AppSetting struct {
 	UPIVpa                string
 	UPIName               string
 
-	HDFCSmartGatewayMode  string `gorm:"default:'live'"` // "test" or "live"
-	HDFCMerchantID        string
-	HDFCApiKey            string
-	HDFCPaymentLinkUrl    string
+	HDFCSmartGatewayMode   string `gorm:"default:'live'"` // "test" or "live"
+	HDFCTestMerchantID     string
+	HDFCTestApiKey         string
+	HDFCTestPaymentLinkUrl string
+	HDFCLiveMerchantID     string
+	HDFCLiveApiKey         string
+	HDFCLivePaymentLinkUrl string
+	HDFCMerchantID         string
+	HDFCApiKey             string
+	HDFCPaymentLinkUrl     string
 
 	PhonePeMerchantID     string
 	PaytmMerchantID       string

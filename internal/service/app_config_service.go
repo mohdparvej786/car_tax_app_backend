@@ -140,10 +140,21 @@ func (s *AppConfigService) GetAppConfig() (*AppConfigResponse, error) {
 	}
 
 	hdfcMerchantId := setting.HDFCMerchantID
-	if hdfcMerchantId == "" {
-		hdfcMerchantId = "HDFC_SMART_MID_36990394"
+	if setting.HDFCSmartGatewayMode == "live" && setting.HDFCLiveMerchantID != "" {
+		hdfcMerchantId = setting.HDFCLiveMerchantID
+	} else if (setting.HDFCSmartGatewayMode == "test" || setting.HDFCSmartGatewayMode == "") && setting.HDFCTestMerchantID != "" {
+		hdfcMerchantId = setting.HDFCTestMerchantID
 	}
+	if hdfcMerchantId == "" {
+		hdfcMerchantId = "87658"
+	}
+
 	hdfcLinkUrl := setting.HDFCPaymentLinkUrl
+	if setting.HDFCSmartGatewayMode == "live" && setting.HDFCLivePaymentLinkUrl != "" {
+		hdfcLinkUrl = setting.HDFCLivePaymentLinkUrl
+	} else if (setting.HDFCSmartGatewayMode == "test" || setting.HDFCSmartGatewayMode == "") && setting.HDFCTestPaymentLinkUrl != "" {
+		hdfcLinkUrl = setting.HDFCTestPaymentLinkUrl
+	}
 	if hdfcLinkUrl == "" {
 		hdfcLinkUrl = "https://smartgateway.hdfcbank.com/session"
 	}

@@ -130,13 +130,56 @@ func (h *AppSettingHandler) UpdateAppSetting(c *gin.Context) {
 		setting.UPIName = req.UPIName
 	}
 
-	// HDFC Smart Gateway Sync
+	// HDFC Smart Gateway Mode & Credentials Sync
 	if req.HDFCSmartGatewayMode != "" {
 		setting.HDFCSmartGatewayMode = req.HDFCSmartGatewayMode
 	}
-	setting.HDFCMerchantID = req.HDFCMerchantID
-	setting.HDFCApiKey = req.HDFCApiKey
-	setting.HDFCPaymentLinkUrl = req.HDFCPaymentLinkUrl
+	if req.HDFCTestMerchantID != "" {
+		setting.HDFCTestMerchantID = req.HDFCTestMerchantID
+	}
+	setting.HDFCTestApiKey = req.HDFCTestApiKey
+	if req.HDFCTestPaymentLinkUrl != "" {
+		setting.HDFCTestPaymentLinkUrl = req.HDFCTestPaymentLinkUrl
+	}
+	if req.HDFCLiveMerchantID != "" {
+		setting.HDFCLiveMerchantID = req.HDFCLiveMerchantID
+	}
+	setting.HDFCLiveApiKey = req.HDFCLiveApiKey
+	if req.HDFCLivePaymentLinkUrl != "" {
+		setting.HDFCLivePaymentLinkUrl = req.HDFCLivePaymentLinkUrl
+	}
+
+	if setting.HDFCSmartGatewayMode == "live" {
+		if setting.HDFCLiveMerchantID != "" {
+			setting.HDFCMerchantID = setting.HDFCLiveMerchantID
+		}
+		if setting.HDFCLiveApiKey != "" {
+			setting.HDFCApiKey = setting.HDFCLiveApiKey
+		}
+		if setting.HDFCLivePaymentLinkUrl != "" {
+			setting.HDFCPaymentLinkUrl = setting.HDFCLivePaymentLinkUrl
+		}
+	} else {
+		if setting.HDFCTestMerchantID != "" {
+			setting.HDFCMerchantID = setting.HDFCTestMerchantID
+		}
+		if setting.HDFCTestApiKey != "" {
+			setting.HDFCApiKey = setting.HDFCTestApiKey
+		}
+		if setting.HDFCTestPaymentLinkUrl != "" {
+			setting.HDFCPaymentLinkUrl = setting.HDFCTestPaymentLinkUrl
+		}
+	}
+
+	if req.HDFCMerchantID != "" {
+		setting.HDFCMerchantID = req.HDFCMerchantID
+	}
+	if req.HDFCApiKey != "" {
+		setting.HDFCApiKey = req.HDFCApiKey
+	}
+	if req.HDFCPaymentLinkUrl != "" {
+		setting.HDFCPaymentLinkUrl = req.HDFCPaymentLinkUrl
+	}
 
 	setting.PhonePeMerchantID = req.PhonePeMerchantID
 	setting.PaytmMerchantID = req.PaytmMerchantID
