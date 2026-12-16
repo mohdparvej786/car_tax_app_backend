@@ -746,7 +746,7 @@ async function renderAppSettings() {
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <label class="text-[10px] font-black text-amber-800 uppercase tracking-widest block mb-1">HDFC Test Merchant ID (MID)</label>
-                                    <input id="cfgHdfcTestMerchantId" type="text" value="${s.HDFCTestMerchantID || 'HDFC_TEST_MID_36990394'}" placeholder="HDFC_TEST_MID_36990394" class="w-full px-5 py-3 bg-white border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                    <input id="cfgHdfcTestMerchantId" type="text" value="${s.HDFCTestMerchantID || 'hdfcmaster'}" placeholder="hdfcmaster" class="w-full px-5 py-3 bg-white border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
                                 </div>
                                 <div>
                                     <label class="text-[10px] font-black text-amber-800 uppercase tracking-widest block mb-1">HDFC Test API Key / Secret</label>
