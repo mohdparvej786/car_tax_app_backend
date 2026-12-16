@@ -598,9 +598,10 @@ async function renderAppSettings() {
                         <select id="cfgActiveGw" class="w-full px-6 py-4 bg-indigo-50/50 border border-indigo-200 rounded-3xl font-black text-sm text-slate-800">
                             <option value="razorpay" ${(s.ActivePaymentGateway || 'razorpay') === 'razorpay' ? 'selected' : ''}>1. Razorpay (Cards, Netbanking, UPI, Wallets)</option>
                             <option value="upi_intent" ${s.ActivePaymentGateway === 'upi_intent' ? 'selected' : ''}>2. Direct UPI Intent (PhonePe, Paytm, Google Pay Apps)</option>
-                            <option value="phonepe" ${s.ActivePaymentGateway === 'phonepe' ? 'selected' : ''}>3. PhonePe Gateway</option>
-                            <option value="paytm" ${s.ActivePaymentGateway === 'paytm' ? 'selected' : ''}>4. Paytm Gateway</option>
-                            <option value="cashfree" ${s.ActivePaymentGateway === 'cashfree' ? 'selected' : ''}>5. Cashfree Payments</option>
+                            <option value="hdfc_smartgateway" ${(s.ActivePaymentGateway === 'hdfc_smartgateway' || s.ActivePaymentGateway === 'hdfc_payment_link') ? 'selected' : ''}>3. HDFC Smart Gateway / Payment Links (HDFC Bank Official)</option>
+                            <option value="phonepe" ${s.ActivePaymentGateway === 'phonepe' ? 'selected' : ''}>4. PhonePe Gateway</option>
+                            <option value="paytm" ${s.ActivePaymentGateway === 'paytm' ? 'selected' : ''}>5. Paytm Gateway</option>
+                            <option value="cashfree" ${s.ActivePaymentGateway === 'cashfree' ? 'selected' : ''}>6. Cashfree Payments</option>
                         </select>
                     </div>
 
