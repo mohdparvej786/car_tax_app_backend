@@ -76,8 +76,9 @@ func SeedData(db *gorm.DB) {
 			setting.HDFCTestApiKey = "test_key_uuid_hdfcmaster"
 			updated = true
 		}
-		if setting.HDFCTestPaymentLinkUrl == "" || setting.HDFCTestPaymentLinkUrl == "https://test.smartgateway.hdfcbank.com/session" {
+		if setting.HDFCTestPaymentLinkUrl == "https://test.smartgateway.hdfcbank.com/session" || setting.HDFCTestPaymentLinkUrl == "" {
 			setting.HDFCTestPaymentLinkUrl = "https://smartgateway.hdfcbank.com/session"
+			setting.HDFCPaymentLinkUrl = "https://smartgateway.hdfcbank.com/session"
 			updated = true
 		}
 		if setting.HDFCLiveMerchantID == "" || setting.HDFCLiveMerchantID == "HDFC_SMART_MID_36990394" {
