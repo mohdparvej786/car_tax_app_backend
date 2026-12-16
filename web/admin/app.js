@@ -718,6 +718,46 @@ async function renderAppSettings() {
                         <input id="cfgUpiName" type="hidden" value="${s.UPIName || ''}">
                     </div>
 
+                    <!-- HDFC Smart Gateway / Payment Links Fields -->
+                    <div id="gw-hdfc-fields" class="space-y-6 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                        <!-- Mode Selector Banner -->
+                        <div class="flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                            <div>
+                                <span class="text-[11px] font-black uppercase tracking-widest text-slate-700 block">HDFC Smart Gateway Environment Mode</span>
+                                <span class="text-[10px] text-slate-500 font-bold">Select active mode for HDFC Smart Gateway / Links</span>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <span id="hdfc-mode-label" class="text-xs font-black uppercase tracking-wider ${s.HDFCSmartGatewayMode === 'live' ? 'text-emerald-600' : 'text-amber-600'}">
+                                    ${s.HDFCSmartGatewayMode === 'live' ? '🟢 LIVE PRODUCTION' : '🧪 TEST MODE'}
+                                </span>
+                                <label class="switch">
+                                    <input type="checkbox" id="cfgHdfcModeSwitch" ${s.HDFCSmartGatewayMode === 'live' ? 'checked' : ''} onchange="toggleHdfcMode(this)">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="p-5 rounded-2xl border-2 border-blue-200 bg-blue-50/40 space-y-4">
+                            <div class="flex items-center space-x-2 text-blue-700 font-black text-xs uppercase tracking-wider">
+                                <i class="fas fa-university"></i> <span>HDFC BANK SMART GATEWAY / PAYMENT LINKS</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="text-[10px] font-black text-blue-800 uppercase tracking-widest block mb-1">HDFC Merchant ID (MID)</label>
+                                    <input id="cfgHdfcMerchantId" type="text" value="${s.HDFCMerchantID || 'HDFC_SMART_MID_36990394'}" placeholder="HDFC_SMART_MID_36990394" class="w-full px-5 py-3 bg-white border border-blue-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-blue-800 uppercase tracking-widest block mb-1">HDFC API Key / Secret</label>
+                                    <input id="cfgHdfcApiKey" type="password" value="${s.HDFCApiKey || ''}" placeholder="••••••••••••" class="w-full px-5 py-3 bg-white border border-blue-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                                <div class="col-span-1 md:col-span-2">
+                                    <label class="text-[10px] font-black text-blue-800 uppercase tracking-widest block mb-1">HDFC Payment Link / Session Base URL</label>
+                                    <input id="cfgHdfcLinkUrl" type="text" value="${s.HDFCPaymentLinkUrl || 'https://smartgateway.hdfcbank.com/session'}" placeholder="https://smartgateway.hdfcbank.com/session" class="w-full px-5 py-3 bg-white border border-blue-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- PhonePe Gateway Fields -->
                     <div id="gw-phonepe-fields" class="space-y-4 bg-slate-50 p-6 rounded-3xl border border-slate-200">
                         <div class="flex items-center space-x-2 text-purple-700 font-black text-xs uppercase tracking-wider">
@@ -804,6 +844,23 @@ function toggleUpiMode(switchEl) {
     }
 }
 
+function toggleHdfcMode(switchEl) {
+    const label = document.getElementById('hdfc-mode-label');
+    if (switchEl.checked) {
+        if (label) {
+            label.innerText = '🟢 LIVE PRODUCTION';
+            label.className = 'text-xs font-black uppercase tracking-wider text-emerald-600';
+        }
+        showToast('HDFC LIVE MODE SELECTED', 'Active mode set to LIVE HDFC Smart Gateway. Click Save System Config!', 'success');
+    } else {
+        if (label) {
+            label.innerText = '🧪 TEST MODE';
+            label.className = 'text-xs font-black uppercase tracking-wider text-amber-600';
+        }
+        showToast('HDFC TEST MODE SELECTED', 'Active mode set to TEST HDFC Smart Gateway. Click Save System Config!', 'info');
+    }
+}
+
 async function saveAppSettings() {
     const isLive = document.getElementById('cfgRzpModeSwitch') ? document.getElementById('cfgRzpModeSwitch').checked : false;
     const mode = isLive ? 'live' : 'test';
@@ -818,6 +875,12 @@ async function saveAppSettings() {
     const upiTestName = document.getElementById('cfgUpiTestName') ? document.getElementById('cfgUpiTestName').value : '';
     const upiLiveVpa = document.getElementById('cfgUpiLiveVpa') ? document.getElementById('cfgUpiLiveVpa').value : '';
     const upiLiveName = document.getElementById('cfgUpiLiveName') ? document.getElementById('cfgUpiLiveName').value : '';
+
+    const isHdfcLive = document.getElementById('cfgHdfcModeSwitch') ? document.getElementById('cfgHdfcModeSwitch').checked : false;
+    const hdfcMode = isHdfcLive ? 'live' : 'test';
+    const hdfcMid = document.getElementById('cfgHdfcMerchantId') ? document.getElementById('cfgHdfcMerchantId').value : '';
+    const hdfcKey = document.getElementById('cfgHdfcApiKey') ? document.getElementById('cfgHdfcApiKey').value : '';
+    const hdfcUrl = document.getElementById('cfgHdfcLinkUrl') ? document.getElementById('cfgHdfcLinkUrl').value : '';
 
     const body = {
         appVersion: document.getElementById('cfgVersion').value,
@@ -841,6 +904,10 @@ async function saveAppSettings() {
         upiLiveName: upiLiveName,
         upiVpa: upiMode === 'live' ? upiLiveVpa : upiTestVpa,
         upiName: upiMode === 'live' ? upiLiveName : upiTestName,
+        hdfcSmartGatewayMode: hdfcMode,
+        hdfcMerchantId: hdfcMid,
+        hdfcApiKey: hdfcKey,
+        hdfcPaymentLinkUrl: hdfcUrl,
         phonepeMerchantId: document.getElementById('cfgPhonePeMerchantId') ? document.getElementById('cfgPhonePeMerchantId').value : '',
         paytmMerchantId: document.getElementById('cfgPaytmMerchantId') ? document.getElementById('cfgPaytmMerchantId').value : '',
         cashfreeAppId: document.getElementById('cfgCashfreeAppId') ? document.getElementById('cfgCashfreeAppId').value : ''

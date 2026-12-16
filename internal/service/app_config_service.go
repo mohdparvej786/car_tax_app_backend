@@ -53,6 +53,12 @@ type AppConfigResponse struct {
 
 	UPIName string `json:"upiName"`
 
+	HDFCMerchantID string `json:"hdfcMerchantId"`
+
+	HDFCPaymentLinkUrl string `json:"hdfcPaymentLinkUrl"`
+
+	HDFCSmartGatewayMode string `json:"hdfcSmartGatewayMode"`
+
 	TotalStateList []StateResponse `json:"totalStateList"`
 }
 
@@ -133,6 +139,15 @@ func (s *AppConfigService) GetAppConfig() (*AppConfigResponse, error) {
 		upiName = "PARVEJ GROUP"
 	}
 
+	hdfcMerchantId := setting.HDFCMerchantID
+	if hdfcMerchantId == "" {
+		hdfcMerchantId = "HDFC_SMART_MID_36990394"
+	}
+	hdfcLinkUrl := setting.HDFCPaymentLinkUrl
+	if hdfcLinkUrl == "" {
+		hdfcLinkUrl = "https://smartgateway.hdfcbank.com/session"
+	}
+
 	// Empty array instead of null
 	response := &AppConfigResponse{
 		AppVersion:           setting.AppVersion,
@@ -145,6 +160,9 @@ func (s *AppConfigService) GetAppConfig() (*AppConfigResponse, error) {
 		RazorpayKeyID:        rzpKey,
 		UPIVpa:               upiVpa,
 		UPIName:              upiName,
+		HDFCMerchantID:       hdfcMerchantId,
+		HDFCPaymentLinkUrl:   hdfcLinkUrl,
+		HDFCSmartGatewayMode: setting.HDFCSmartGatewayMode,
 		TotalStateList:       []StateResponse{},
 	}
 

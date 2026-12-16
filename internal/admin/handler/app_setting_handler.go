@@ -130,6 +130,14 @@ func (h *AppSettingHandler) UpdateAppSetting(c *gin.Context) {
 		setting.UPIName = req.UPIName
 	}
 
+	// HDFC Smart Gateway Sync
+	if req.HDFCSmartGatewayMode != "" {
+		setting.HDFCSmartGatewayMode = req.HDFCSmartGatewayMode
+	}
+	setting.HDFCMerchantID = req.HDFCMerchantID
+	setting.HDFCApiKey = req.HDFCApiKey
+	setting.HDFCPaymentLinkUrl = req.HDFCPaymentLinkUrl
+
 	setting.PhonePeMerchantID = req.PhonePeMerchantID
 	setting.PaytmMerchantID = req.PaytmMerchantID
 	setting.CashfreeAppID = req.CashfreeAppID

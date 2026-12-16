@@ -22,6 +22,10 @@ type UpdateAppSettingRequest struct {
 	UPILiveName           string `json:"upiLiveName"`
 	UPIVpa                string `json:"upiVpa"`
 	UPIName               string `json:"upiName"`
+	HDFCSmartGatewayMode  string `json:"hdfcSmartGatewayMode"`
+	HDFCMerchantID        string `json:"hdfcMerchantId"`
+	HDFCApiKey            string `json:"hdfcApiKey"`
+	HDFCPaymentLinkUrl    string `json:"hdfcPaymentLinkUrl"`
 	PhonePeMerchantID     string `json:"phonepeMerchantId"`
 	PaytmMerchantID       string `json:"paytmMerchantId"`
 	CashfreeAppID         string `json:"cashfreeAppId"`
