@@ -155,8 +155,12 @@ func (s *AppConfigService) GetAppConfig() (*AppConfigResponse, error) {
 	} else if (setting.HDFCSmartGatewayMode == "test" || setting.HDFCSmartGatewayMode == "") && setting.HDFCTestPaymentLinkUrl != "" {
 		hdfcLinkUrl = setting.HDFCTestPaymentLinkUrl
 	}
-	if hdfcLinkUrl == "" || hdfcLinkUrl == "https://test.smartgateway.hdfcbank.com/session" {
-		hdfcLinkUrl = "https://smartgateway.hdfcbank.com/session"
+	if hdfcLinkUrl == "" || hdfcLinkUrl == "https://test.smartgateway.hdfcbank.com/session" || hdfcLinkUrl == "https://smartgateway.hdfcbank.com/session" {
+		if setting.HDFCSmartGatewayMode == "live" {
+			hdfcLinkUrl = "https://smartgateway.hdfc.bank.in"
+		} else {
+			hdfcLinkUrl = "https://smartgateway.hdfcuat.bank.in"
+		}
 	}
 
 	// Empty array instead of null

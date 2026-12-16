@@ -76,21 +76,24 @@ func SeedData(db *gorm.DB) {
 			setting.HDFCTestApiKey = "test_key_uuid_hdfcmaster"
 			updated = true
 		}
-		if setting.HDFCTestPaymentLinkUrl == "https://test.smartgateway.hdfcbank.com/session" || setting.HDFCTestPaymentLinkUrl == "" {
-			setting.HDFCTestPaymentLinkUrl = "https://smartgateway.hdfcbank.com/session"
-			setting.HDFCPaymentLinkUrl = "https://smartgateway.hdfcbank.com/session"
+		if setting.HDFCTestPaymentLinkUrl == "" || setting.HDFCTestPaymentLinkUrl == "https://smartgateway.hdfcbank.com/session" || setting.HDFCTestPaymentLinkUrl == "https://test.smartgateway.hdfcbank.com/session" {
+			setting.HDFCTestPaymentLinkUrl = "https://smartgateway.hdfcuat.bank.in"
 			updated = true
 		}
 		if setting.HDFCLiveMerchantID == "" || setting.HDFCLiveMerchantID == "HDFC_SMART_MID_36990394" {
 			setting.HDFCLiveMerchantID = "87658"
 			updated = true
 		}
-		if setting.HDFCLivePaymentLinkUrl == "" {
-			setting.HDFCLivePaymentLinkUrl = "https://smartgateway.hdfcbank.com/session"
+		if setting.HDFCLivePaymentLinkUrl == "" || setting.HDFCLivePaymentLinkUrl == "https://smartgateway.hdfcbank.com/session" {
+			setting.HDFCLivePaymentLinkUrl = "https://smartgateway.hdfc.bank.in"
 			updated = true
 		}
 		if setting.HDFCMerchantID == "" || setting.HDFCMerchantID == "HDFC_SMART_MID_36990394" {
 			setting.HDFCMerchantID = "87658"
+			updated = true
+		}
+		if setting.HDFCPaymentLinkUrl == "" || setting.HDFCPaymentLinkUrl == "https://smartgateway.hdfcbank.com/session" {
+			setting.HDFCPaymentLinkUrl = "https://smartgateway.hdfc.bank.in"
 			updated = true
 		}
 		if setting.HDFCPaymentLinkUrl == "" {
