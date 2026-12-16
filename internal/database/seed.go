@@ -68,8 +68,28 @@ func SeedData(db *gorm.DB) {
 			setting.UPIMode = "live"
 			updated = true
 		}
-		if setting.HDFCMerchantID == "" {
-			setting.HDFCMerchantID = "HDFC_SMART_MID_36990394"
+		if setting.HDFCTestMerchantID == "" || setting.HDFCTestMerchantID == "HDFC_TEST_MID_36990394" {
+			setting.HDFCTestMerchantID = "hdfcmaster"
+			updated = true
+		}
+		if setting.HDFCTestApiKey == "" {
+			setting.HDFCTestApiKey = "test_key_uuid_hdfcmaster"
+			updated = true
+		}
+		if setting.HDFCTestPaymentLinkUrl == "" {
+			setting.HDFCTestPaymentLinkUrl = "https://test.smartgateway.hdfcbank.com/session"
+			updated = true
+		}
+		if setting.HDFCLiveMerchantID == "" || setting.HDFCLiveMerchantID == "HDFC_SMART_MID_36990394" {
+			setting.HDFCLiveMerchantID = "87658"
+			updated = true
+		}
+		if setting.HDFCLivePaymentLinkUrl == "" {
+			setting.HDFCLivePaymentLinkUrl = "https://smartgateway.hdfcbank.com/session"
+			updated = true
+		}
+		if setting.HDFCMerchantID == "" || setting.HDFCMerchantID == "HDFC_SMART_MID_36990394" {
+			setting.HDFCMerchantID = "87658"
 			updated = true
 		}
 		if setting.HDFCPaymentLinkUrl == "" {
