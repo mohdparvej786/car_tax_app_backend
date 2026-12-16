@@ -754,7 +754,7 @@ async function renderAppSettings() {
                                 </div>
                                 <div class="col-span-1 md:col-span-2">
                                     <label class="text-[10px] font-black text-amber-800 uppercase tracking-widest block mb-1">HDFC Test Payment Link Base URL</label>
-                                    <input id="cfgHdfcTestLinkUrl" type="text" value="${s.HDFCTestPaymentLinkUrl || 'https://test.smartgateway.hdfcbank.com/session'}" placeholder="https://test.smartgateway.hdfcbank.com/session" class="w-full px-5 py-3 bg-white border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                    <input id="cfgHdfcTestLinkUrl" type="text" value="${s.HDFCTestPaymentLinkUrl || 'https://smartgateway.hdfcbank.com/session'}" placeholder="https://smartgateway.hdfcbank.com/session" class="w-full px-5 py-3 bg-white border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
                                 </div>
                             </div>
                         </div>

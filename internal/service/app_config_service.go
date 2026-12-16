@@ -155,7 +155,7 @@ func (s *AppConfigService) GetAppConfig() (*AppConfigResponse, error) {
 	} else if (setting.HDFCSmartGatewayMode == "test" || setting.HDFCSmartGatewayMode == "") && setting.HDFCTestPaymentLinkUrl != "" {
 		hdfcLinkUrl = setting.HDFCTestPaymentLinkUrl
 	}
-	if hdfcLinkUrl == "" {
+	if hdfcLinkUrl == "" || hdfcLinkUrl == "https://test.smartgateway.hdfcbank.com/session" {
 		hdfcLinkUrl = "https://smartgateway.hdfcbank.com/session"
 	}
 
