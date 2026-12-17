@@ -25,6 +25,7 @@ type DriverDetail struct {
 	TaxToDate      time.Time     `gorm:"not null" json:"taxToDate"`
 	TotalPayment   float64       `gorm:"not null" json:"totalPayment"`
 	PaymentStatus  PaymentStatus `gorm:"type:varchar(20);default:'PENDING'" json:"paymentStatus"`
+	FCMToken       string        `json:"fcmToken"`
 	CreatedAt      time.Time     `json:"createdAt"`
 	UpdatedAt      time.Time     `json:"updatedAt"`
 }

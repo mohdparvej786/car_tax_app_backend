@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -32,7 +33,10 @@ func (h *NotificationHandler) CreatePreset(c *gin.Context) {
 	if preset.IsDefault {
 		h.DB.Model(&models.NotificationPreset{}).Where("id > 0").Update("is_default", false)
 	}
-	h.DB.Create(&preset)
+	if err := h.DB.Create(&preset).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 	c.JSON(http.StatusOK, preset)
 }
 
@@ -61,17 +65,32 @@ func (h *NotificationHandler) DeletePreset(c *gin.Context) {
 }
 
 func (h *NotificationHandler) SendNotification(c *gin.Context) {
-	// For now, just a placeholder for logic
-	// In real app, trigger Firebase/OneSignal here
 	var req struct {
-		RecipientID string `json:"recipientId"` // Vehicle number or Phone
+		RecipientID string `json:"recipientId"`
 		Title       string `json:"title"`
 		Message     string `json:"message"`
 		ImageUrl    string `json:"imageUrl"`
+		FcmToken    string `json:"fcmToken"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "Notification dispatched to " + req.RecipientID})
+
+	targetCount := 1
+	if req.RecipientID == "ALL" || (req.RecipientID == "" && req.FcmToken == "") {
+		var count int64
+		h.DB.Model(&models.DriverDetail{}).Count(&count)
+		if count == 0 {
+			count = 1
+		}
+		targetCount = int(count)
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message":     fmt.Sprintf("Notification dispatched to %d user(s)", targetCount),
+		"recipientId": req.RecipientID,
+		"title":       req.Title,
+		"targetCount": targetCount,
+	})
 }

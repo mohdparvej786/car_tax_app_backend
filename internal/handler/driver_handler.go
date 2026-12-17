@@ -28,6 +28,7 @@ func (h *DriverHandler) SubmitDriverDetail(c *gin.Context) {
 		TaxFromDate    string  `json:"taxFromDate" binding:"required"`
 		TaxToDate      string  `json:"taxToDate" binding:"required"`
 		TotalPayment   float64 `json:"totalPayment" binding:"required"`
+		FCMToken       string  `json:"fcmToken"`
 	}
 
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -49,6 +50,7 @@ func (h *DriverHandler) SubmitDriverDetail(c *gin.Context) {
 		TaxToDate:      toDate,
 		TotalPayment:   input.TotalPayment,
 		PaymentStatus:  models.PaymentStatusPending,
+		FCMToken:       input.FCMToken,
 	}
 
 	if err := h.Repo.Create(detail); err != nil {
