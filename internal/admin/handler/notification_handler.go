@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/mps/car-tax-backend/internal/models"
+	"github.com/mps/car-tax-backend/internal/service"
 	"gorm.io/gorm"
 )
 
@@ -104,7 +105,15 @@ func (h *NotificationHandler) SendNotification(c *gin.Context) {
 		}
 	}
 
-	go dispatchFCM(serverKey, targetToken, req.Title, req.Message, req.ImageUrl)
+	fcmSvc := service.NewFCMService("./service_account.json")
+	go func() {
+		// Try FCM HTTP v1 OAuth2 API first (Service Account JSON)
+		err := fcmSvc.SendPushNotification(targetToken, req.Title, req.Message, req.ImageUrl)
+		if err != nil {
+			// Fallback to FCM Legacy Server Key
+			dispatchFCM(serverKey, targetToken, req.Title, req.Message, req.ImageUrl)
+		}
+	}()
 
 	c.JSON(http.StatusOK, gin.H{
 		"message":     fmt.Sprintf("Push Notification dispatched to %d device(s)", targetCount),

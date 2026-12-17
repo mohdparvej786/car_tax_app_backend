@@ -5,3 +5,4 @@ server.log
 .env
 .DS_Store
 *.DS_Store
+service_account.json

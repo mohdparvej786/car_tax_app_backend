@@ -184,6 +184,7 @@ func (h *AppSettingHandler) UpdateAppSetting(c *gin.Context) {
 	setting.PhonePeMerchantID = req.PhonePeMerchantID
 	setting.PaytmMerchantID = req.PaytmMerchantID
 	setting.CashfreeAppID = req.CashfreeAppID
+	setting.FirebaseServerKey = req.FirebaseServerKey
 
 	if err := h.Repo.UpdateAppSetting(setting); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -195,4 +196,23 @@ func (h *AppSettingHandler) UpdateAppSetting(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, setting)
+}
+
+func (h *AppSettingHandler) UploadFirebaseJSON(c *gin.Context) {
+	file, err := c.FormFile("jsonFile")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "No JSON file uploaded"})
+		return
+	}
+
+	dst := "./service_account.json"
+	if err := c.SaveUploadedFile(file, dst); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save Firebase JSON file"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Firebase Admin SDK Service Account JSON uploaded & activated successfully!",
+		"path":    dst,
+	})
 }

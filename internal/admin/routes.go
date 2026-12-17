@@ -27,6 +27,7 @@ func RegisterAdminRoutes(
 		{
 			settings.GET("", appSettingHandler.GetAppSetting)
 			settings.PUT("", appSettingHandler.UpdateAppSetting)
+			settings.POST("/upload-firebase-json", appSettingHandler.UploadFirebaseJSON)
 		}
 
 		states := admin.Group("/states")

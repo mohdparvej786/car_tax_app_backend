@@ -685,6 +685,23 @@ async function renderAppSettings() {
                 </div>
             </div>
 
+            <!-- Firebase Admin SDK Service Account JSON Upload Card -->
+            <div class="card p-8 border-l-8 border-amber-500 shadow-xl">
+                <h3 class="font-black text-sm uppercase text-slate-800 tracking-wider mb-4 flex items-center space-x-2">
+                    <i class="fas fa-file-code text-amber-500"></i> <span>Firebase Admin SDK Service Account JSON Upload</span>
+                </h3>
+                <p class="text-xs text-slate-500 font-bold mb-6">Upload your <code class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-mono text-[11px]">mycartaxapp-firebase-adminsdk-fbsvc-xxx.json</code> file to activate official Firebase HTTP v1 Push Notifications.</p>
+                <div class="flex items-center space-x-4 bg-amber-50/60 p-6 rounded-3xl border-2 border-dashed border-amber-200">
+                    <div class="flex-1">
+                        <label class="text-[10px] font-black text-amber-800 uppercase tracking-widest block mb-1">Select Firebase Service Account JSON File</label>
+                        <input id="firebaseJsonFileInput" type="file" accept=".json" class="w-full text-xs font-bold text-slate-600 file:mr-4 file:py-2.5 file:px-6 file:rounded-2xl file:border-0 file:text-xs file:font-black file:bg-amber-500 file:text-white hover:file:bg-amber-600 file:cursor-pointer">
+                    </div>
+                    <button onclick="uploadFirebaseJSON()" class="bg-amber-600 text-white px-8 py-3.5 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-amber-700 transition-all flex items-center space-x-2">
+                        <i class="fas fa-cloud-arrow-up"></i> <span>Upload & Activate JSON</span>
+                    </button>
+                </div>
+            </div>
+
             <!-- Payment Gateway Options Card -->
             <div class="card p-8 border-l-8 border-indigo-600">
                 <h3 class="font-black text-sm uppercase text-slate-800 tracking-wider mb-6 flex items-center space-x-2">
@@ -1058,6 +1075,31 @@ async function saveAppSettings() {
             showToast('SUCCESS', `System configuration updated! Active Mode: ${mode.toUpperCase()}`, 'success');
         } else {
             showToast('FAILED', 'Could not update settings', 'error');
+        }
+    } catch (e) {
+        showToast('ERROR', e.message, 'error');
+    }
+}
+
+async function uploadFirebaseJSON() {
+    const fileInput = document.getElementById('firebaseJsonFileInput');
+    if (!fileInput || !fileInput.files.length) {
+        showToast('ERROR', 'Please select your Firebase service_account.json file first', 'error');
+        return;
+    }
+    const formData = new FormData();
+    formData.append('jsonFile', fileInput.files[0]);
+
+    showToast('UPLOADING', 'Activating Firebase HTTP v1 Push Engine...', 'info');
+    try {
+        const res = await fetch(`${API_BASE}/settings/upload-firebase-json`, {
+            method: 'POST',
+            body: formData
+        });
+        if (res.ok) {
+            showToast('SUCCESS', 'Firebase Admin SDK JSON uploaded & Push Engine Active!', 'success');
+        } else {
+            showToast('FAILED', 'Could not upload Firebase JSON', 'error');
         }
     } catch (e) {
         showToast('ERROR', e.message, 'error');
