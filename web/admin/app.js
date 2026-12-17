@@ -82,6 +82,10 @@ function formatDateTime(isoString) {
     return { date, time };
 }
 
+let customFromDate = '';
+let customToDate = '';
+let dashboardFilter = 'all';
+
 function getFormattedDate(preset) {
     const n = new Date();
     if (preset === 'today') return n.toISOString().split('T')[0];
@@ -91,39 +95,172 @@ function getFormattedDate(preset) {
 
 function getActiveFilters() {
     const f = {};
-    if (dateFilter === 'today') f.fromDate = getFormattedDate('today');
-    if (dateFilter === 'yesterday') { f.fromDate = getFormattedDate('yesterday'); f.toDate = getFormattedDate('yesterday'); }
-    if (dateFilter === 'this_week') { const d = new Date(); d.setDate(d.getDate() - 7); f.fromDate = d.toISOString().split('T')[0]; }
+    if (dateFilter === 'today') {
+        const d = getFormattedDate('today');
+        f.fromDate = d;
+        f.toDate = d;
+    } else if (dateFilter === 'yesterday') {
+        const d = getFormattedDate('yesterday');
+        f.fromDate = d;
+        f.toDate = d;
+    } else if (dateFilter === 'this_week') {
+        const d = new Date(); d.setDate(d.getDate() - 7);
+        f.fromDate = d.toISOString().split('T')[0];
+    } else if (dateFilter === 'this_month') {
+        const d = new Date(); d.setDate(1);
+        f.fromDate = d.toISOString().split('T')[0];
+    } else if (dateFilter === 'custom') {
+        if (customFromDate) f.fromDate = customFromDate;
+        if (customToDate) f.toDate = customToDate;
+    }
     return f;
+}
+
+function clearAllFilters() {
+    dateFilter = 'all';
+    customFromDate = '';
+    customToDate = '';
+    const sV = document.getElementById('searchVehicle'); if (sV) sV.value = '';
+    const sI = document.getElementById('searchIns'); if (sI) sI.value = '';
+    showSection(currentSection);
+    showToast('FILTERS CLEARED', 'Search & Date filters reset to default', 'info');
+}
+
+function clearSearchInput(inputId) {
+    const el = document.getElementById(inputId);
+    if (el) {
+        el.value = '';
+        if (inputId === 'searchVehicle') filterDriverTable();
+        if (inputId === 'searchIns') filterInsTable();
+    }
+}
+
+function openCustomDateModal() {
+    showModal(`
+        <div class="p-10">
+            <h3 class="text-xl font-black mb-6 border-b pb-4 uppercase tracking-tight text-slate-800 flex items-center space-x-2">
+                <i class="fas fa-calendar-days text-blue-600"></i> <span>Custom Date Range Filter</span>
+            </h3>
+            <div class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-2">From Date</label>
+                        <input id="modFromDate" type="date" value="${customFromDate || ''}" class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-xs text-slate-800 outline-none">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-2">To Date</label>
+                        <input id="modToDate" type="date" value="${customToDate || ''}" class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-xs text-slate-800 outline-none">
+                    </div>
+                </div>
+                <div class="flex justify-between items-center pt-4 border-t border-slate-100">
+                    <button onclick="closeModal()" class="px-6 py-3 rounded-2xl font-black text-xs uppercase text-slate-400 hover:text-slate-600">Cancel</button>
+                    <button onclick="applyCustomDateFilter()" class="bg-blue-600 text-white px-10 py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-blue-700 transition-all">
+                        Apply Filter
+                    </button>
+                </div>
+            </div>
+        </div>
+    `);
+}
+
+function applyCustomDateFilter() {
+    const fD = document.getElementById('modFromDate').value;
+    const tD = document.getElementById('modToDate').value;
+    if (!fD && !tD) {
+        showToast('ERROR', 'Please select From Date or To Date', 'error');
+        return;
+    }
+    customFromDate = fD;
+    customToDate = tD;
+    dateFilter = 'custom';
+    closeModal();
+    showSection(currentSection);
+    showToast('DATE FILTER APPLIED', `Filtered from ${fD || 'start'} to ${tD || 'today'}`, 'success');
+}
+
+function setDashboardFilter(preset) {
+    dashboardFilter = preset;
+    renderDashboard();
 }
 
 // --- Render Dashboard ---
 async function renderDashboard() {
+    let dUrl = `${API_BASE}/requests/drivers`;
+    if (dashboardFilter === 'today') dUrl += `?fromDate=${getFormattedDate('today')}&toDate=${getFormattedDate('today')}`;
+    else if (dashboardFilter === 'this_week') {
+        const d = new Date(); d.setDate(d.getDate() - 7);
+        dUrl += `?fromDate=${d.toISOString().split('T')[0]}`;
+    } else if (dashboardFilter === 'this_month') {
+        const d = new Date(); d.setDate(1);
+        dUrl += `?fromDate=${d.toISOString().split('T')[0]}`;
+    }
+
     const [dRes, iRes] = await Promise.all([
-        fetch(`${API_BASE}/requests/drivers?fromDate=${getFormattedDate('today')}`),
+        fetch(dUrl),
         fetch(`${API_BASE}/requests/insurance`)
     ]);
-    const drivers = await dRes.json();
-    const insurance = await iRes.json();
-    const revenue = (drivers || []).reduce((sum, r) => sum + r.totalPayment, 0);
+    const drivers = (await dRes.json()) || [];
+    const insurance = (await iRes.json()) || [];
+
+    const taxRevenue = drivers.reduce((sum, r) => sum + (r.totalPayment || 0), 0);
+    const totalRequests = drivers.length + insurance.length;
+    const pendingCount = drivers.filter(r => r.paymentStatus === 'PENDING').length + insurance.filter(r => (r.status || 'PENDING') === 'PENDING').length;
+    const successCount = drivers.filter(r => r.paymentStatus === 'SUCCESS').length + insurance.filter(r => (r.status || 'PENDING') === 'SUCCESS').length;
+    const failedCount = drivers.filter(r => r.paymentStatus === 'FAILED').length + insurance.filter(r => (r.status || 'PENDING') === 'FAILED').length;
 
     contentArea.innerHTML = `
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
-            <div class="card p-8 border-b-4 border-blue-500 hover:shadow-lg transition-all">
-                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Today Revenue</p>
-                <p class="text-3xl font-black text-slate-800 tracking-tight">₹${revenue.toLocaleString()}</p>
+        <div class="space-y-8">
+            <!-- Global Dashboard Filter Bar -->
+            <div class="card p-6 bg-white flex flex-wrap items-center justify-between gap-4 border-l-4 border-indigo-600">
+                <div class="flex items-center space-x-2">
+                    <span class="text-[10px] font-black uppercase text-slate-400 tracking-widest mr-2">Overview Range:</span>
+                    ${['today', 'this_week', 'this_month', 'all'].map(p => `
+                        <button onclick="setDashboardFilter('${p}')" class="filter-chip ${dashboardFilter === p ? 'active' : ''}">${p.replace('_', ' ').toUpperCase()}</button>
+                    `).join('')}
+                </div>
+                <div class="flex items-center space-x-2 text-xs font-black text-slate-500 bg-slate-50 px-4 py-2 rounded-xl border">
+                    <i class="fas fa-clock text-indigo-500"></i>
+                    <span>Real-Time Stream Active</span>
+                </div>
             </div>
-            <div class="card p-8 border-b-4 border-indigo-500 hover:shadow-lg transition-all">
-                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Tax Requests</p>
-                <p class="text-3xl font-black text-slate-800 tracking-tight">${(drivers || []).length}</p>
-            </div>
-            <div class="card p-8 border-b-4 border-emerald-500 hover:shadow-lg transition-all">
-                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Inquiries</p>
-                <p class="text-3xl font-black text-slate-800 tracking-tight">${(insurance || []).length}</p>
-            </div>
-            <div class="card p-8 border-b-4 border-orange-500 hover:shadow-lg transition-all">
-                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">System Health</p>
-                <p class="text-lg font-black text-emerald-500 tracking-widest uppercase">Encrypted</p>
+
+            <!-- Revenue Cards Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="card p-8 border-b-4 border-blue-500 hover:shadow-xl transition-all">
+                    <div class="flex justify-between items-start mb-3">
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Revenue</p>
+                        <i class="fas fa-wallet text-blue-500 text-lg"></i>
+                    </div>
+                    <p class="text-3xl font-black text-slate-800 tracking-tight">₹${taxRevenue.toLocaleString()}</p>
+                    <p class="text-[10px] text-slate-400 font-bold mt-2">Tax & Service Collections</p>
+                </div>
+                <div class="card p-8 border-b-4 border-indigo-500 hover:shadow-xl transition-all">
+                    <div class="flex justify-between items-start mb-3">
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tax Revenue</p>
+                        <i class="fas fa-car text-indigo-500 text-lg"></i>
+                    </div>
+                    <p class="text-3xl font-black text-slate-800 tracking-tight">₹${taxRevenue.toLocaleString()}</p>
+                    <p class="text-[10px] text-indigo-500 font-bold mt-2">${drivers.length} Tax Submissions</p>
+                </div>
+                <div class="card p-8 border-b-4 border-emerald-500 hover:shadow-xl transition-all">
+                    <div class="flex justify-between items-start mb-3">
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Policy Requests</p>
+                        <i class="fas fa-shield-halved text-emerald-500 text-lg"></i>
+                    </div>
+                    <p class="text-3xl font-black text-slate-800 tracking-tight">${insurance.length}</p>
+                    <p class="text-[10px] text-emerald-600 font-bold mt-2">Vehicle Inquiries</p>
+                </div>
+                <div class="card p-8 border-b-4 border-purple-500 hover:shadow-xl transition-all">
+                    <div class="flex justify-between items-start mb-3">
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Volume</p>
+                        <i class="fas fa-list-check text-purple-500 text-lg"></i>
+                    </div>
+                    <p class="text-3xl font-black text-slate-800 tracking-tight">${totalRequests}</p>
+                    <div class="flex items-center space-x-2 text-[9px] font-black mt-2">
+                        <span class="text-amber-600">Pending: ${pendingCount}</span> |
+                        <span class="text-emerald-600">Success: ${successCount}</span>
+                    </div>
+                </div>
             </div>
         </div>
     `;
@@ -135,19 +272,63 @@ async function renderDriverRequests() {
     const filters = getActiveFilters();
     filters.sort = sortMode;
     const response = await fetch(`${API_BASE}/requests/drivers?${new URLSearchParams(filters)}`);
-    driverRequestsCache = await response.json();
+    driverRequestsCache = (await response.json()) || [];
+
+    const totalCount = driverRequestsCache.length;
+    const pendingCount = driverRequestsCache.filter(r => r.paymentStatus === 'PENDING').length;
+    const successCount = driverRequestsCache.filter(r => r.paymentStatus === 'SUCCESS').length;
+    const failedCount = driverRequestsCache.filter(r => r.paymentStatus === 'FAILED').length;
+    const totalRev = driverRequestsCache.reduce((sum, r) => sum + (r.totalPayment || 0), 0);
 
     contentArea.innerHTML = `
         <div class="flex flex-col space-y-6">
-            <div class="card p-6 bg-white flex flex-wrap items-center justify-between gap-4 border-l-4 border-blue-600">
-                <div class="flex items-center space-x-2">
-                    ${['today', 'yesterday', 'this_week', 'all'].map(p => `<button onclick="setDateFilter('${p}')" class="filter-chip ${dateFilter === p ? 'active' : ''}">${p.toUpperCase()}</button>`).join('')}
+            <!-- Filter Bar -->
+            <div class="card p-6 bg-white flex flex-wrap items-center justify-between gap-4 border-l-4 border-blue-600 shadow-md">
+                <div class="flex flex-wrap items-center gap-2">
+                    ${['today', 'yesterday', 'this_week', 'this_month', 'all'].map(p => `
+                        <button onclick="setDateFilter('${p}')" class="filter-chip ${dateFilter === p ? 'active' : ''}">${p.replace('_', ' ').toUpperCase()}</button>
+                    `).join('')}
+                    <button onclick="openCustomDateModal()" class="filter-chip ${dateFilter === 'custom' ? 'active' : ''}">
+                        <i class="fas fa-calendar-days mr-1"></i> CUSTOM DATE ${customFromDate ? '✓' : ''}
+                    </button>
+                    <button onclick="clearAllFilters()" class="filter-chip bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all">
+                        <i class="fas fa-broom mr-1"></i> CLEAR FILTERS
+                    </button>
                 </div>
-                <div class="flex bg-slate-100 p-1 rounded-xl">
-                    <button onclick="setSortMode('queue')" class="px-5 py-1.5 rounded-lg text-[10px] font-black transition-all ${sortMode === 'queue' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500'} uppercase">Queue</button>
-                    <button onclick="setSortMode('stack')" class="px-5 py-1.5 rounded-lg text-[10px] font-black transition-all ${sortMode === 'stack' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500'} uppercase">Stack</button>
+                <div class="flex items-center space-x-3">
+                    <div class="flex bg-slate-100 p-1 rounded-xl">
+                        <button onclick="setSortMode('queue')" class="px-5 py-1.5 rounded-lg text-[10px] font-black transition-all ${sortMode === 'queue' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500'} uppercase">Queue</button>
+                        <button onclick="setSortMode('stack')" class="px-5 py-1.5 rounded-lg text-[10px] font-black transition-all ${sortMode === 'stack' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500'} uppercase">Stack</button>
+                    </div>
+                    <div class="relative w-64">
+                        <input id="searchVehicle" onkeyup="filterDriverTable()" type="text" placeholder="Quick Search Vehicle..." class="w-full pl-5 pr-8 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+                        <button onclick="clearSearchInput('searchVehicle')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-xs"><i class="fas fa-times"></i></button>
+                    </div>
                 </div>
-                <input id="searchVehicle" onkeyup="filterDriverTable()" type="text" placeholder="Quick Search..." class="px-5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold w-64 outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <!-- Filter Analytics Summary Bar -->
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <div class="card p-4 bg-slate-50 border border-slate-200">
+                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">FILTERED TOTAL</p>
+                    <p class="text-xl font-black text-slate-800">${totalCount}</p>
+                </div>
+                <div class="card p-4 bg-amber-50/60 border border-amber-200">
+                    <p class="text-[9px] font-black text-amber-700 uppercase tracking-widest">PENDING</p>
+                    <p class="text-xl font-black text-amber-700">${pendingCount}</p>
+                </div>
+                <div class="card p-4 bg-emerald-50/60 border border-emerald-200">
+                    <p class="text-[9px] font-black text-emerald-700 uppercase tracking-widest">SUCCESS</p>
+                    <p class="text-xl font-black text-emerald-700">${successCount}</p>
+                </div>
+                <div class="card p-4 bg-rose-50/60 border border-rose-200">
+                    <p class="text-[9px] font-black text-rose-700 uppercase tracking-widest">FAILED</p>
+                    <p class="text-xl font-black text-rose-700">${failedCount}</p>
+                </div>
+                <div class="card p-4 bg-blue-50/60 border border-blue-200 col-span-2 md:col-span-1">
+                    <p class="text-[9px] font-black text-blue-700 uppercase tracking-widest">FILTERED REVENUE</p>
+                    <p class="text-xl font-black text-blue-700">₹${totalRev.toLocaleString()}</p>
+                </div>
             </div>
 
             <div class="card overflow-hidden">
@@ -224,27 +405,78 @@ function renderDriverRows(data) {
 }
 
 async function renderInsuranceRequests() {
-    const response = await fetch(`${API_BASE}/requests/insurance?sort=${sortMode}`);
-    insuranceRequestsCache = await response.json();
+    const filters = getActiveFilters();
+    filters.sort = sortMode;
+    const response = await fetch(`${API_BASE}/requests/insurance?${new URLSearchParams(filters)}`);
+    insuranceRequestsCache = (await response.json()) || [];
+
+    const totalCount = insuranceRequestsCache.length;
+    const pendingCount = insuranceRequestsCache.filter(r => (r.status || 'PENDING') === 'PENDING').length;
+    const successCount = insuranceRequestsCache.filter(r => (r.status || 'PENDING') === 'SUCCESS').length;
+    const failedCount = insuranceRequestsCache.filter(r => (r.status || 'PENDING') === 'FAILED').length;
 
     contentArea.innerHTML = `
-        <div class="card overflow-hidden">
-            <div class="p-6 bg-slate-50 border-b flex justify-between items-center">
-                <div class="flex items-center space-x-4">
-                    <h3 class="font-black text-slate-800 text-xs uppercase tracking-widest">Insurance Stream</h3>
-                    <div class="flex bg-slate-200 p-1 rounded-xl">
+        <div class="flex flex-col space-y-6">
+            <!-- Filter Bar -->
+            <div class="card p-6 bg-white flex flex-wrap items-center justify-between gap-4 border-l-4 border-emerald-600 shadow-md">
+                <div class="flex flex-wrap items-center gap-2">
+                    ${['today', 'yesterday', 'this_week', 'this_month', 'all'].map(p => `
+                        <button onclick="setDateFilter('${p}')" class="filter-chip ${dateFilter === p ? 'active' : ''}">${p.replace('_', ' ').toUpperCase()}</button>
+                    `).join('')}
+                    <button onclick="openCustomDateModal()" class="filter-chip ${dateFilter === 'custom' ? 'active' : ''}">
+                        <i class="fas fa-calendar-days mr-1"></i> CUSTOM DATE ${customFromDate ? '✓' : ''}
+                    </button>
+                    <button onclick="clearAllFilters()" class="filter-chip bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all">
+                        <i class="fas fa-broom mr-1"></i> CLEAR FILTERS
+                    </button>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="flex bg-slate-100 p-1 rounded-xl">
                         <button onclick="setSortMode('queue')" class="px-5 py-1.5 rounded-lg text-[10px] font-black transition-all ${sortMode === 'queue' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500'} uppercase">Queue</button>
                         <button onclick="setSortMode('stack')" class="px-5 py-1.5 rounded-lg text-[10px] font-black transition-all ${sortMode === 'stack' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500'} uppercase">Stack</button>
                     </div>
+                    <div class="relative w-64">
+                        <input id="searchIns" onkeyup="filterInsTable()" type="text" placeholder="Quick Search Vehicle..." class="w-full pl-5 pr-8 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button onclick="clearSearchInput('searchIns')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-xs"><i class="fas fa-times"></i></button>
+                    </div>
                 </div>
-                <input id="searchIns" onkeyup="filterInsTable()" type="text" placeholder="Quick find..." class="px-5 py-2.5 bg-white border rounded-2xl text-xs font-bold w-64 outline-none focus:ring-2 focus:ring-emerald-500">
             </div>
-            <table class="w-full text-left border-collapse">
-                <thead class="bg-slate-50 border-b text-[9px] font-black text-slate-400 uppercase tracking-widest">
-                    <tr><th class="p-6 w-16 text-center">ID</th><th class="p-6">Vehicle No</th><th class="p-6">Contact Info</th><th class="p-6 text-center">Request Time</th><th class="p-6 text-right">Actions</th></tr>
-                </thead>
-                <tbody id="ins-rows" class="divide-y divide-slate-100"></tbody>
-            </table>
+
+            <!-- Filter Analytics Summary Bar -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="card p-4 bg-slate-50 border border-slate-200">
+                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">FILTERED TOTAL</p>
+                    <p class="text-xl font-black text-slate-800">${totalCount}</p>
+                </div>
+                <div class="card p-4 bg-amber-50/60 border border-amber-200">
+                    <p class="text-[9px] font-black text-amber-700 uppercase tracking-widest">PENDING</p>
+                    <p class="text-xl font-black text-amber-700">${pendingCount}</p>
+                </div>
+                <div class="card p-4 bg-emerald-50/60 border border-emerald-200">
+                    <p class="text-[9px] font-black text-emerald-700 uppercase tracking-widest">SUCCESS</p>
+                    <p class="text-xl font-black text-emerald-700">${successCount}</p>
+                </div>
+                <div class="card p-4 bg-rose-50/60 border border-rose-200">
+                    <p class="text-[9px] font-black text-rose-700 uppercase tracking-widest">FAILED</p>
+                    <p class="text-xl font-black text-rose-700">${failedCount}</p>
+                </div>
+            </div>
+
+            <div class="card overflow-hidden">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-50 border-b text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                        <tr>
+                            <th class="p-6 w-16 text-center">ID</th>
+                            <th class="p-6">Vehicle No</th>
+                            <th class="p-6">Contact Info</th>
+                            <th class="p-6 text-center">Request Time</th>
+                            <th class="p-6 text-center">Status</th>
+                            <th class="p-6 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ins-rows" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
         </div>
     `;
     renderInsRows(insuranceRequestsCache);
@@ -255,6 +487,7 @@ function renderInsRows(data) {
     if (!container) return;
     container.innerHTML = data.map(r => {
         const created = formatDateTime(r.createdAt);
+        const st = r.status || 'PENDING';
         return `
         <tr class="hover:bg-emerald-50/20 font-bold text-slate-600 text-xs">
             <td class="p-6 text-center text-slate-300">#${r.id}</td>
@@ -264,10 +497,14 @@ function renderInsRows(data) {
                 <p class="text-slate-700 font-black">${created.date}</p>
                 <p class="text-[9px] font-black text-slate-400 uppercase tracking-tighter">${created.time}</p>
             </td>
+            <td class="p-6 text-center"><span class="status-pill ${getStatusStyle(st)}">${st}</span></td>
             <td class="p-6 text-right">
                 <div class="flex justify-end space-x-1">
                     <button onclick="openNotificationModal('${r.vehicleNumber}')" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all shadow-sm"><i class="fas fa-paper-plane text-[10px]"></i></button>
                     <button onclick="openUploadModal(${r.id}, 'ins')" class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center hover:bg-emerald-600 hover:text-white transition-all ${r.hasPdf ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : ''}"><i class="fas fa-file-upload text-[11px]"></i></button>
+                    ${r.hasPdf ? `
+                        <button onclick="downloadPDF(${r.id}, 'ins')" class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100 hover:bg-indigo-600 hover:text-white transition-all"><i class="fas fa-download text-[11px]"></i></button>
+                    ` : ''}
                     <button onclick="deleteInsuranceRequest(${r.id})" class="w-8 h-8 rounded-xl bg-slate-100 text-rose-500 flex items-center justify-center hover:bg-rose-600 hover:text-white transition-all border border-rose-50"><i class="fas fa-trash text-[11px]"></i></button>
                 </div>
             </td>
