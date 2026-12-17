@@ -278,22 +278,150 @@ function renderInsRows(data) {
 // --- Notification System ---
 
 async function renderNotificationSettings() {
-    const res = await fetch(`${API_BASE}/notifications/presets`);
-    notificationPresets = await res.json();
+    let presets = [];
+    try {
+        const res = await fetch(`${API_BASE}/notifications/presets`);
+        presets = await res.json();
+        notificationPresets = presets;
+    } catch (e) {
+        presets = notificationPresets || [];
+    }
+
     contentArea.innerHTML = `
-        <div class="card p-8"><div class="flex justify-between items-center mb-10 border-b pb-6"><h3 class="font-black text-slate-800 uppercase text-xs">Push Templates</h3><button onclick="openAddPresetModal()" class="bg-blue-600 text-white px-8 py-3 rounded-2xl font-black text-[10px] uppercase shadow-xl">New Template</button></div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            ${notificationPresets.map(p => `
-                <div class="p-6 bg-slate-50 rounded-3xl border border-slate-100 relative group hover:bg-white hover:shadow-xl transition-all">
-                    ${p.isDefault ? `<span class="absolute -top-2 -right-2 bg-emerald-500 text-white text-[8px] font-black px-3 py-1 rounded-full shadow-lg border-2 border-white">DEFAULT</span>` : ''}
-                    <p class="text-[9px] font-black text-blue-500 uppercase mb-2 tracking-widest">${p.title}</p>
-                    <p class="text-xs font-bold text-slate-700 line-clamp-3 mb-6">${p.message}</p>
-                    ${p.imageUrl ? `<img src="${p.imageUrl}" class="w-full h-32 object-cover rounded-xl mb-6 border border-slate-100">` : ''}
-                    <div class="flex justify-end space-x-1"><button onclick='openEditPresetModal(${JSON.stringify(p)})' class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fas fa-pen text-[9px]"></i></button><button onclick="deletePreset(${p.id})" class="w-8 h-8 rounded-xl bg-rose-50 text-red-400 flex items-center justify-center"><i class="fas fa-trash text-[9px]"></i></button></div>
+        <div class="space-y-8">
+            <!-- Broadcast Notification Card -->
+            <div class="card p-8 border-l-8 border-purple-600 shadow-xl">
+                <h3 class="font-black text-sm uppercase text-slate-800 tracking-wider mb-6 flex items-center space-x-2">
+                    <i class="fas fa-bullhorn text-purple-600"></i> <span>Broadcast Push Notification (ALL App Devices)</span>
+                </h3>
+                <div class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Broadcast Title</label>
+                            <input id="broadcastTitle" type="text" placeholder="🎉 Important Announcement" class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-xs text-slate-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Image URL (Optional)</label>
+                            <input id="broadcastImage" type="text" placeholder="https://..." class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-xs text-slate-800 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Message Body</label>
+                        <textarea id="broadcastMsg" rows="3" placeholder="Type your broadcast notification message for all mobile app drivers..." class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-xs text-slate-800 resize-none outline-none"></textarea>
+                    </div>
+                    <div class="flex justify-end pt-2">
+                        <button onclick="sendBroadcastNotification()" class="bg-purple-600 text-white px-10 py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-purple-700 transition-all">
+                            <i class="fas fa-paper-plane mr-2"></i> Broadcast To ALL Users
+                        </button>
+                    </div>
                 </div>
-            `).join('')}
-        </div></div>
+            </div>
+
+            <!-- Push Templates Management Card -->
+            <div class="card p-8 border-l-8 border-blue-600 shadow-xl">
+                <div class="flex justify-between items-center mb-8 border-b pb-6">
+                    <div>
+                        <h3 class="font-black text-slate-800 uppercase text-xs tracking-widest flex items-center space-x-2">
+                            <i class="fas fa-bookmark text-blue-600"></i> <span>Push Notification Presets</span>
+                        </h3>
+                        <p class="text-[10px] text-slate-400 font-bold mt-1">Reusable templates for quick push notifications</p>
+                    </div>
+                    <button onclick="openAddPresetModal()" class="bg-blue-600 text-white px-8 py-3.5 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl hover:bg-blue-700 transition-all">
+                        <i class="fas fa-plus mr-1"></i> New Template
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    ${!presets || presets.length === 0 ? `<div class="col-span-3 text-center py-16 bg-slate-50 rounded-3xl border border-slate-200"><i class="fas fa-bell-slash text-slate-300 text-3xl mb-3 block"></i><p class="text-slate-500 font-bold text-xs">No notification presets created yet.</p><button onclick="openAddPresetModal()" class="mt-4 bg-blue-600 text-white px-6 py-2.5 rounded-xl text-[10px] font-black uppercase">Create First Template</button></div>` : presets.map(p => `
+                        <div class="p-6 bg-slate-50 rounded-3xl border border-slate-200 relative group hover:bg-white hover:shadow-xl transition-all">
+                            ${p.isDefault ? `<span class="absolute -top-2 -right-2 bg-emerald-500 text-white text-[8px] font-black px-3 py-1 rounded-full shadow-lg border-2 border-white">DEFAULT</span>` : ''}
+                            <p class="text-[10px] font-black text-blue-600 uppercase mb-2 tracking-widest">${p.title}</p>
+                            <p class="text-xs font-bold text-slate-700 line-clamp-3 mb-6">${p.message}</p>
+                            ${p.imageUrl ? `<img src="${p.imageUrl}" class="w-full h-32 object-cover rounded-xl mb-6 border border-slate-100">` : ''}
+                            <div class="flex justify-end space-x-2 pt-2 border-t border-slate-200">
+                                <button onclick='openEditPresetModal(${JSON.stringify(p)})' class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all"><i class="fas fa-pen text-[9px]"></i></button>
+                                <button onclick="deletePreset(${p.id})" class="w-8 h-8 rounded-xl bg-rose-50 text-red-500 flex items-center justify-center hover:bg-rose-600 hover:text-white transition-all"><i class="fas fa-trash text-[9px]"></i></button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        </div>
     `;
+}
+
+function openAddPresetModal() {
+    showModal(`
+        <div class="p-10">
+            <h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter text-slate-800">New Notification Template</h3>
+            <div class="space-y-6">
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Title</label><input id="presetTitle" type="text" placeholder="e.g. Tax Receipt Ready" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-black text-xs"></div>
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Message Body</label><textarea id="presetMsg" rows="3" placeholder="Your tax receipt for vehicle has been issued." class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs resize-none"></textarea></div>
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Image URL (Optional)</label><input id="presetImage" type="text" placeholder="https://..." class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs"></div>
+                <div class="flex items-center space-x-2"><input id="presetDefault" type="checkbox" class="w-4 h-4 text-blue-600 rounded"><label for="presetDefault" class="text-xs font-bold text-slate-600">Set as Default Template</label></div>
+                <div class="flex justify-end pt-4"><button onclick="savePreset(0)" class="bg-blue-600 text-white px-10 py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl">Save Template</button></div>
+            </div>
+        </div>
+    `);
+}
+
+function openEditPresetModal(p) {
+    showModal(`
+        <div class="p-10">
+            <h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter text-slate-800">Edit Template: ${p.title}</h3>
+            <div class="space-y-6">
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Title</label><input id="presetTitle" type="text" value="${p.title}" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-black text-xs"></div>
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Message Body</label><textarea id="presetMsg" rows="3" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs resize-none">${p.message}</textarea></div>
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Image URL</label><input id="presetImage" type="text" value="${p.imageUrl || ''}" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs"></div>
+                <div class="flex items-center space-x-2"><input id="presetDefault" type="checkbox" ${p.isDefault ? 'checked' : ''} class="w-4 h-4 text-blue-600 rounded"><label for="presetDefault" class="text-xs font-bold text-slate-600">Set as Default Template</label></div>
+                <div class="flex justify-end pt-4"><button onclick="savePreset(${p.id})" class="bg-blue-600 text-white px-10 py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl">Update Template</button></div>
+            </div>
+        </div>
+    `);
+}
+
+async function savePreset(id) {
+    const data = {
+        title: document.getElementById('presetTitle').value,
+        message: document.getElementById('presetMsg').value,
+        imageUrl: document.getElementById('presetImage').value,
+        isDefault: document.getElementById('presetDefault').checked
+    };
+    const method = id === 0 ? 'POST' : 'PUT';
+    const url = id === 0 ? `${API_BASE}/notifications/presets` : `${API_BASE}/notifications/presets/${id}`;
+    const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    if (res.ok) {
+        closeModal();
+        renderNotificationSettings();
+        showToast('SUCCESS', 'Notification template saved', 'success');
+    } else {
+        showToast('FAILED', 'Could not save template', 'error');
+    }
+}
+
+async function deletePreset(id) {
+    if (!confirm('Delete this notification template?')) return;
+    await fetch(`${API_BASE}/notifications/presets/${id}`, { method: 'DELETE' });
+    renderNotificationSettings();
+    showToast('DELETED', 'Template removed', 'success');
+}
+
+async function sendBroadcastNotification() {
+    const title = document.getElementById('broadcastTitle').value;
+    const message = document.getElementById('broadcastMsg').value;
+    const imageUrl = document.getElementById('broadcastImage').value;
+    if (!title || !message) {
+        showToast('ERROR', 'Title and Message are required for broadcast', 'error');
+        return;
+    }
+    const data = { recipientId: 'ALL', title, message, imageUrl };
+    const res = await fetch(`${API_BASE}/notifications/send`, { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'application/json' } });
+    if (res.ok) {
+        showToast('BROADCAST SENT', 'Push notification dispatched to ALL registered app devices', 'success');
+        document.getElementById('broadcastTitle').value = '';
+        document.getElementById('broadcastMsg').value = '';
+    } else {
+        showToast('FAILED', 'Could not send broadcast', 'error');
+    }
 }
 
 function openNotificationModal(recipient) {
