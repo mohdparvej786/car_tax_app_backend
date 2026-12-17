@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"os"
 
 	"github.com/gin-gonic/gin"
 	"github.com/mps/car-tax-backend/internal/admin/dto"
@@ -27,7 +28,49 @@ func (h *AppSettingHandler) GetAppSetting(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, setting)
+
+	_, statErr := os.Stat("./service_account.json")
+	hasJson := statErr == nil
+
+	c.JSON(http.StatusOK, gin.H{
+		"AppVersion":             setting.AppVersion,
+		"AppChargeFee":           setting.AppChargeFee,
+		"PaymentGatewayFee":      setting.PaymentGatewayFee,
+		"GST":                    setting.GST,
+		"AppOnOffFunction":       setting.AppOnOffFunction,
+		"AppOffReason":           setting.AppOffReason,
+		"ActivePaymentGateway":   setting.ActivePaymentGateway,
+		"RazorpayMode":           setting.RazorpayMode,
+		"RazorpayTestKeyID":      setting.RazorpayTestKeyID,
+		"RazorpayTestKeySecret":  setting.RazorpayTestKeySecret,
+		"RazorpayLiveKeyID":      setting.RazorpayLiveKeyID,
+		"RazorpayLiveKeySecret":  setting.RazorpayLiveKeySecret,
+		"RazorpayKeyID":          setting.RazorpayKeyID,
+		"RazorpayKeySecret":      setting.RazorpayKeySecret,
+		"UPIMode":                setting.UPIMode,
+		"UPITestVpa":             setting.UPITestVpa,
+		"UPITestName":            setting.UPITestName,
+		"UPILiveVpa":             setting.UPILiveVpa,
+		"UPILiveName":            setting.UPILiveName,
+		"UPIVpa":                 setting.UPIVpa,
+		"UPIName":                setting.UPIName,
+		"HDFCSmartGatewayMode":   setting.HDFCSmartGatewayMode,
+		"HDFCTestMerchantID":     setting.HDFCTestMerchantID,
+		"HDFCTestApiKey":         setting.HDFCTestApiKey,
+		"HDFCTestPaymentLinkUrl": setting.HDFCTestPaymentLinkUrl,
+		"HDFCLiveMerchantID":     setting.HDFCLiveMerchantID,
+		"HDFCLiveApiKey":         setting.HDFCLiveApiKey,
+		"HDFCLivePaymentLinkUrl": setting.HDFCLivePaymentLinkUrl,
+		"HDFCMerchantID":         setting.HDFCMerchantID,
+		"HDFCApiKey":             setting.HDFCApiKey,
+		"HDFCPaymentLinkUrl":     setting.HDFCPaymentLinkUrl,
+		"PhonePeMerchantID":      setting.PhonePeMerchantID,
+		"PaytmMerchantID":        setting.PaytmMerchantID,
+		"CashfreeAppID":          setting.CashfreeAppID,
+		"FirebaseServerKey":      setting.FirebaseServerKey,
+		"HasFirebaseJson":        hasJson,
+		"FirebaseJsonPath":       "./service_account.json",
+	})
 }
 
 func (h *AppSettingHandler) UpdateAppSetting(c *gin.Context) {
@@ -214,5 +257,6 @@ func (h *AppSettingHandler) UploadFirebaseJSON(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Firebase Admin SDK Service Account JSON uploaded & activated successfully!",
 		"path":    dst,
+		"hasJson": true,
 	})
 }

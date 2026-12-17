@@ -678,25 +678,40 @@ async function renderAppSettings() {
                         <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Offline Reason</label>
                         <input id="cfgOffReason" type="text" value="${s.AppOffReason || ''}" placeholder="Maintenance in progress" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs">
                     </div>
-                    <div class="col-span-1 md:col-span-3 pt-2">
-                        <label class="text-[10px] font-black text-amber-700 uppercase tracking-widest block mb-2"><i class="fas fa-key text-amber-500 mr-1"></i> Firebase Cloud Messaging (FCM) Server Key</label>
-                        <input id="cfgFirebaseKey" type="password" value="${s.FirebaseServerKey || ''}" placeholder="AAAAxxxx... (Paste Firebase FCM Server Key for Push Notifications)" class="w-full px-5 py-3.5 bg-amber-50/50 border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
-                    </div>
                 </div>
             </div>
 
             <!-- Firebase Admin SDK Service Account JSON Upload Card -->
-            <div class="card p-8 border-l-8 border-amber-500 shadow-xl">
-                <h3 class="font-black text-sm uppercase text-slate-800 tracking-wider mb-4 flex items-center space-x-2">
-                    <i class="fas fa-file-code text-amber-500"></i> <span>Firebase Admin SDK Service Account JSON Upload</span>
-                </h3>
-                <p class="text-xs text-slate-500 font-bold mb-6">Upload your <code class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-mono text-[11px]">mycartaxapp-firebase-adminsdk-fbsvc-xxx.json</code> file to activate official Firebase HTTP v1 Push Notifications.</p>
-                <div class="flex items-center space-x-4 bg-amber-50/60 p-6 rounded-3xl border-2 border-dashed border-amber-200">
-                    <div class="flex-1">
-                        <label class="text-[10px] font-black text-amber-800 uppercase tracking-widest block mb-1">Select Firebase Service Account JSON File</label>
-                        <input id="firebaseJsonFileInput" type="file" accept=".json" class="w-full text-xs font-bold text-slate-600 file:mr-4 file:py-2.5 file:px-6 file:rounded-2xl file:border-0 file:text-xs file:font-black file:bg-amber-500 file:text-white hover:file:bg-amber-600 file:cursor-pointer">
+            <div class="card p-8 border-l-8 ${s.HasFirebaseJson ? 'border-emerald-500' : 'border-amber-500'} shadow-xl">
+                <div class="flex items-center justify-between mb-4 border-b pb-4">
+                    <h3 class="font-black text-sm uppercase text-slate-800 tracking-wider flex items-center space-x-2">
+                        <i class="fas fa-file-code ${s.HasFirebaseJson ? 'text-emerald-500' : 'text-amber-500'}"></i> <span>Firebase Admin SDK Service Account JSON</span>
+                    </h3>
+                    <span class="text-xs font-black uppercase tracking-wider px-3.5 py-1 rounded-full border ${s.HasFirebaseJson ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-amber-50 text-amber-600 border-amber-200'}">
+                        ${s.HasFirebaseJson ? '🟢 STATUS: ACTIVE & CONNECTED' : '⚠️ STATUS: NOT UPLOADED'}
+                    </span>
+                </div>
+                <p class="text-xs text-slate-500 font-bold mb-4">
+                    Official Firebase HTTP v1 Push Notification Engine uses <code class="bg-slate-100 text-slate-800 px-2 py-0.5 rounded font-mono text-[11px]">service_account.json</code> file.
+                </p>
+                ${s.HasFirebaseJson ? `
+                    <div class="mb-6 p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <i class="fas fa-circle-check text-emerald-600 text-lg"></i>
+                            <div>
+                                <span class="text-xs font-black text-emerald-900 block uppercase tracking-wider">Active Service Account Credentials</span>
+                                <span class="text-[11px] font-mono font-bold text-emerald-700">Path: ./service_account.json (Project: mycartaxapp)</span>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-black text-emerald-700 uppercase tracking-widest bg-white px-3 py-1 rounded-lg border border-emerald-200">100% READY</span>
                     </div>
-                    <button onclick="uploadFirebaseJSON()" class="bg-amber-600 text-white px-8 py-3.5 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-amber-700 transition-all flex items-center space-x-2">
+                ` : ''}
+                <div class="flex items-center space-x-4 bg-slate-50 p-6 rounded-3xl border-2 border-dashed border-slate-200">
+                    <div class="flex-1">
+                        <label class="text-[10px] font-black text-slate-600 uppercase tracking-widest block mb-1">Select / Replace Firebase Service Account JSON File</label>
+                        <input id="firebaseJsonFileInput" type="file" accept=".json" class="w-full text-xs font-bold text-slate-600 file:mr-4 file:py-2.5 file:px-6 file:rounded-2xl file:border-0 file:text-xs file:font-black file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 file:cursor-pointer">
+                    </div>
+                    <button onclick="uploadFirebaseJSON()" class="bg-indigo-600 text-white px-8 py-3.5 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-indigo-700 transition-all flex items-center space-x-2">
                         <i class="fas fa-cloud-arrow-up"></i> <span>Upload & Activate JSON</span>
                     </button>
                 </div>
