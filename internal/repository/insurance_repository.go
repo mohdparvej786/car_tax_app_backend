@@ -27,9 +27,30 @@ func (r *PolicyRepository) GetAll(filters map[string]interface{}) ([]models.Poli
 	var requests []models.PolicyRequest
 	query := r.DB.Model(&models.PolicyRequest{})
 
-	sortOrder := "ASC"
+	if v, ok := filters["vehicleNumber"]; ok && v != "" {
+		query = query.Where("vehicle_number LIKE ?", "%"+v.(string)+"%")
+	}
+	if v, ok := filters["status"]; ok && v != "" {
+		query = query.Where("status = ?", v)
+	}
+	if v, ok := filters["fromDate"]; ok && v != "" {
+		fromDateStr := v.(string)
+		if len(fromDateStr) == 10 {
+			fromDateStr += " 00:00:00"
+		}
+		query = query.Where("created_at >= ?", fromDateStr)
+	}
+	if v, ok := filters["toDate"]; ok && v != "" {
+		toDateStr := v.(string)
+		if len(toDateStr) == 10 {
+			toDateStr += " 23:59:59"
+		}
+		query = query.Where("created_at <= ?", toDateStr)
+	}
+
+	sortOrder := "DESC"
 	if s, ok := filters["sort"]; ok && s == "stack" {
-		sortOrder = "DESC"
+		sortOrder = "ASC"
 	}
 
 	err := query.Order("created_at " + sortOrder).Find(&requests).Error

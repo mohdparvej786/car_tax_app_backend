@@ -186,35 +186,55 @@ function setDashboardFilter(preset) {
 // --- Render Dashboard ---
 async function renderDashboard() {
     let dUrl = `${API_BASE}/requests/drivers`;
-    if (dashboardFilter === 'today') dUrl += `?fromDate=${getFormattedDate('today')}&toDate=${getFormattedDate('today')}`;
-    else if (dashboardFilter === 'this_week') {
+    let iUrl = `${API_BASE}/requests/insurance`;
+    if (dashboardFilter === 'today') {
+        const today = getFormattedDate('today');
+        dUrl += `?fromDate=${today}&toDate=${today}`;
+        iUrl += `?fromDate=${today}&toDate=${today}`;
+    } else if (dashboardFilter === 'yesterday') {
+        const yest = getFormattedDate('yesterday');
+        dUrl += `?fromDate=${yest}&toDate=${yest}`;
+        iUrl += `?fromDate=${yest}&toDate=${yest}`;
+    } else if (dashboardFilter === 'this_week') {
         const d = new Date(); d.setDate(d.getDate() - 7);
-        dUrl += `?fromDate=${d.toISOString().split('T')[0]}`;
+        const w = d.toISOString().split('T')[0];
+        dUrl += `?fromDate=${w}`;
+        iUrl += `?fromDate=${w}`;
     } else if (dashboardFilter === 'this_month') {
         const d = new Date(); d.setDate(1);
-        dUrl += `?fromDate=${d.toISOString().split('T')[0]}`;
+        const m = d.toISOString().split('T')[0];
+        dUrl += `?fromDate=${m}`;
+        iUrl += `?fromDate=${m}`;
     }
 
     const [dRes, iRes] = await Promise.all([
         fetch(dUrl),
-        fetch(`${API_BASE}/requests/insurance`)
+        fetch(iUrl)
     ]);
     const drivers = (await dRes.json()) || [];
     const insurance = (await iRes.json()) || [];
 
     const taxRevenue = drivers.reduce((sum, r) => sum + (r.totalPayment || 0), 0);
+    const taxPending = drivers.filter(r => r.paymentStatus === 'PENDING').length;
+    const taxSuccess = drivers.filter(r => r.paymentStatus === 'SUCCESS').length;
+    const taxFailed = drivers.filter(r => r.paymentStatus === 'FAILED').length;
+
+    const insPending = insurance.filter(r => (r.status || 'PENDING') === 'PENDING').length;
+    const insSuccess = insurance.filter(r => (r.status || 'PENDING') === 'SUCCESS').length;
+    const insFailed = insurance.filter(r => (r.status || 'PENDING') === 'FAILED').length;
+
     const totalRequests = drivers.length + insurance.length;
-    const pendingCount = drivers.filter(r => r.paymentStatus === 'PENDING').length + insurance.filter(r => (r.status || 'PENDING') === 'PENDING').length;
-    const successCount = drivers.filter(r => r.paymentStatus === 'SUCCESS').length + insurance.filter(r => (r.status || 'PENDING') === 'SUCCESS').length;
-    const failedCount = drivers.filter(r => r.paymentStatus === 'FAILED').length + insurance.filter(r => (r.status || 'PENDING') === 'FAILED').length;
+    const totalPending = taxPending + insPending;
+    const totalSuccess = taxSuccess + insSuccess;
+    const totalFailed = taxFailed + insFailed;
 
     contentArea.innerHTML = `
         <div class="space-y-8">
             <!-- Global Dashboard Filter Bar -->
-            <div class="card p-6 bg-white flex flex-wrap items-center justify-between gap-4 border-l-4 border-indigo-600">
+            <div class="card p-6 bg-white flex flex-wrap items-center justify-between gap-4 border-l-4 border-indigo-600 shadow-md">
                 <div class="flex items-center space-x-2">
                     <span class="text-[10px] font-black uppercase text-slate-400 tracking-widest mr-2">Overview Range:</span>
-                    ${['today', 'this_week', 'this_month', 'all'].map(p => `
+                    ${['today', 'yesterday', 'this_week', 'this_month', 'all'].map(p => `
                         <button onclick="setDashboardFilter('${p}')" class="filter-chip ${dashboardFilter === p ? 'active' : ''}">${p.replace('_', ' ').toUpperCase()}</button>
                     `).join('')}
                 </div>
@@ -226,39 +246,57 @@ async function renderDashboard() {
 
             <!-- Revenue Cards Grid -->
             <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <!-- Card 1: TOTAL REVENUE -->
                 <div class="card p-8 border-b-4 border-blue-500 hover:shadow-xl transition-all">
                     <div class="flex justify-between items-start mb-3">
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Revenue</p>
                         <i class="fas fa-wallet text-blue-500 text-lg"></i>
                     </div>
                     <p class="text-3xl font-black text-slate-800 tracking-tight">₹${taxRevenue.toLocaleString()}</p>
-                    <p class="text-[10px] text-slate-400 font-bold mt-2">Tax & Service Collections</p>
+                    <p class="text-[10px] text-slate-400 font-bold mt-2">Tax & Service Earnings</p>
                 </div>
+
+                <!-- Card 2: TAX REQUESTS & REVENUE -->
                 <div class="card p-8 border-b-4 border-indigo-500 hover:shadow-xl transition-all">
-                    <div class="flex justify-between items-start mb-3">
-                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tax Revenue</p>
+                    <div class="flex justify-between items-start mb-2">
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tax Requests</p>
                         <i class="fas fa-car text-indigo-500 text-lg"></i>
                     </div>
-                    <p class="text-3xl font-black text-slate-800 tracking-tight">₹${taxRevenue.toLocaleString()}</p>
-                    <p class="text-[10px] text-indigo-500 font-bold mt-2">${drivers.length} Tax Submissions</p>
+                    <p class="text-2xl font-black text-slate-800 tracking-tight">₹${taxRevenue.toLocaleString()}</p>
+                    <p class="text-[11px] font-black text-indigo-600 mt-1 mb-2">${drivers.length} Requests</p>
+                    <div class="flex flex-wrap items-center gap-1.5 text-[9px] font-black pt-2 border-t border-slate-100">
+                        <span class="bg-amber-50 text-amber-600 px-2 py-0.5 rounded border border-amber-100">Pending: ${taxPending}</span>
+                        <span class="bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded border border-emerald-100">Success: ${taxSuccess}</span>
+                        <span class="bg-rose-50 text-rose-600 px-2 py-0.5 rounded border border-rose-100">Failed: ${taxFailed}</span>
+                    </div>
                 </div>
+
+                <!-- Card 3: POLICY REQUESTS -->
                 <div class="card p-8 border-b-4 border-emerald-500 hover:shadow-xl transition-all">
-                    <div class="flex justify-between items-start mb-3">
+                    <div class="flex justify-between items-start mb-2">
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Policy Requests</p>
                         <i class="fas fa-shield-halved text-emerald-500 text-lg"></i>
                     </div>
-                    <p class="text-3xl font-black text-slate-800 tracking-tight">${insurance.length}</p>
-                    <p class="text-[10px] text-emerald-600 font-bold mt-2">Vehicle Inquiries</p>
+                    <p class="text-2xl font-black text-slate-800 tracking-tight">₹0</p>
+                    <p class="text-[11px] font-black text-emerald-600 mt-1 mb-2">${insurance.length} Inquiries</p>
+                    <div class="flex flex-wrap items-center gap-1.5 text-[9px] font-black pt-2 border-t border-slate-100">
+                        <span class="bg-amber-50 text-amber-600 px-2 py-0.5 rounded border border-amber-100">Pending: ${insPending}</span>
+                        <span class="bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded border border-emerald-100">Success: ${insSuccess}</span>
+                        <span class="bg-rose-50 text-rose-600 px-2 py-0.5 rounded border border-rose-100">Failed: ${insFailed}</span>
+                    </div>
                 </div>
+
+                <!-- Card 4: TOTAL REQUESTS & STATUS -->
                 <div class="card p-8 border-b-4 border-purple-500 hover:shadow-xl transition-all">
-                    <div class="flex justify-between items-start mb-3">
+                    <div class="flex justify-between items-start mb-2">
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Volume</p>
                         <i class="fas fa-list-check text-purple-500 text-lg"></i>
                     </div>
                     <p class="text-3xl font-black text-slate-800 tracking-tight">${totalRequests}</p>
-                    <div class="flex items-center space-x-2 text-[9px] font-black mt-2">
-                        <span class="text-amber-600">Pending: ${pendingCount}</span> |
-                        <span class="text-emerald-600">Success: ${successCount}</span>
+                    <p class="text-[10px] text-slate-400 font-bold mt-1 mb-2">Combined Inquiries</p>
+                    <div class="flex flex-wrap items-center gap-1.5 text-[9px] font-black pt-2 border-t border-slate-100">
+                        <span class="bg-amber-50 text-amber-600 px-2 py-0.5 rounded border border-amber-100">Pending: ${totalPending}</span>
+                        <span class="bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded border border-emerald-100">Success: ${totalSuccess}</span>
                     </div>
                 </div>
             </div>
