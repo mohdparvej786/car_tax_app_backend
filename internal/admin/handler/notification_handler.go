@@ -1,9 +1,13 @@
 package handler
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/mps/car-tax-backend/internal/models"
@@ -77,20 +81,82 @@ func (h *NotificationHandler) SendNotification(c *gin.Context) {
 		return
 	}
 
+	var appSetting models.AppSetting
+	h.DB.First(&appSetting)
+	serverKey := appSetting.FirebaseServerKey
+
+	targetToken := req.FcmToken
 	targetCount := 1
-	if req.RecipientID == "ALL" || (req.RecipientID == "" && req.FcmToken == "") {
+
+	if req.RecipientID == "ALL" || (req.RecipientID == "" && targetToken == "") {
+		targetToken = "/topics/all_users"
 		var count int64
 		h.DB.Model(&models.DriverDetail{}).Count(&count)
-		if count == 0 {
-			count = 1
+		if count > 0 {
+			targetCount = int(count)
 		}
-		targetCount = int(count)
+	} else if targetToken == "" && req.RecipientID != "" {
+		var driver models.DriverDetail
+		if err := h.DB.Where("vehicle_number = ? OR whatsapp_number = ?", req.RecipientID, req.RecipientID).First(&driver).Error; err == nil && driver.FCMToken != "" {
+			targetToken = driver.FCMToken
+		} else {
+			targetToken = "/topics/all_users"
+		}
 	}
 
+	go dispatchFCM(serverKey, targetToken, req.Title, req.Message, req.ImageUrl)
+
 	c.JSON(http.StatusOK, gin.H{
-		"message":     fmt.Sprintf("Notification dispatched to %d user(s)", targetCount),
+		"message":     fmt.Sprintf("Push Notification dispatched to %d device(s)", targetCount),
 		"recipientId": req.RecipientID,
 		"title":       req.Title,
 		"targetCount": targetCount,
 	})
+}
+
+func dispatchFCM(serverKey string, targetToken string, title string, body string, imageUrl string) {
+	if serverKey == "" {
+		log.Printf("📢 [FCM DISPATCH] (No ServerKey configured in Admin) -> Target: %s, Title: %s, Body: %s", targetToken, title, body)
+		return
+	}
+
+	payload := map[string]interface{}{
+		"to": targetToken,
+		"notification": map[string]interface{}{
+			"title": title,
+			"body":  body,
+			"image": imageUrl,
+		},
+		"data": map[string]interface{}{
+			"title": title,
+			"body":  body,
+			"image": imageUrl,
+		},
+		"priority": "high",
+	}
+
+	jsonBytes, err := json.Marshal(payload)
+	if err != nil {
+		log.Printf("FCM JSON Marshal Error: %v", err)
+		return
+	}
+
+	req, err := http.NewRequest("POST", "https://fcm.googleapis.com/fcm/send", bytes.NewBuffer(jsonBytes))
+	if err != nil {
+		log.Printf("FCM Request Error: %v", err)
+		return
+	}
+
+	req.Header.Set("Authorization", "key="+serverKey)
+	req.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("FCM Post Error: %v", err)
+		return
+	}
+	defer resp.Body.Close()
+
+	log.Printf("📢 [FCM DISPATCH SUCCESS] Status: %s for target %s", resp.Status, targetToken)
 }

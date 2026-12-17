@@ -43,6 +43,7 @@ type AppSetting struct {
 	PhonePeMerchantID     string
 	PaytmMerchantID       string
 	CashfreeAppID         string
+	FirebaseServerKey     string
 
 	IsActive bool
 

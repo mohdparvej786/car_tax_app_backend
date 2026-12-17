@@ -35,4 +35,5 @@ type UpdateAppSettingRequest struct {
 	PhonePeMerchantID      string `json:"phonepeMerchantId"`
 	PaytmMerchantID        string `json:"paytmMerchantId"`
 	CashfreeAppID          string `json:"cashfreeAppId"`
+	FirebaseServerKey      string `json:"firebaseServerKey"`
 }
