@@ -452,40 +452,6 @@ async function sendPush(recipient) {
     closeModal(); showToast('DISPATCHED', 'Cloud node received push for ' + recipient, 'success');
 }
 
-// --- App Config (Switch Logic) ---
-
-async function renderAppSettings() {
-    const res = await fetch(`${API_BASE}/settings`); const s = await res.json();
-    contentArea.innerHTML = `
-        <div class="max-w-4xl card p-10 relative border-t-8 ${s.AppOnOffFunction === 'on' ? 'border-emerald-500' : 'border-rose-500'}">
-            <div class="flex items-center justify-between mb-12 border-b pb-8">
-                <div><h3 class="text-2xl font-black text-slate-800 tracking-tight">APP ENVIRONMENT</h3><p class="text-xs text-slate-400 font-bold uppercase tracking-widest">System Control Hub</p></div>
-                <div class="flex items-center space-x-4">
-                    <span class="text-[10px] font-black uppercase tracking-[0.2em] ${s.AppOnOffFunction === 'on' ? 'text-emerald-500' : 'text-rose-500'}">${s.AppOnOffFunction.toUpperCase()}</span>
-                    <label class="switch"><input type="checkbox" id="appStatusToggle" ${s.AppOnOffFunction === 'on' ? 'checked' : ''} onchange="handleToggleChange(this)"><span class="slider"></span></label>
-                </div>
-            </div>
-            <div class="grid grid-cols-2 gap-10 mb-10">
-                <div><label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Live Version</label><input id="appV" type="text" value="${s.AppVersion}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black text-slate-700 outline-none"></div>
-                <div><label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Fixed Charge (₹)</label><input id="appFee" type="text" value="${s.AppChargeFee}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black text-slate-700 outline-none"></div>
-                <div><label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Gateway %</label><input id="pgFee" type="text" value="${s.PaymentGatewayFee}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black text-slate-700 outline-none"></div>
-                <div><label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">GST Application %</label><input id="gst" type="text" value="${s.GST}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black text-slate-700 outline-none"></div>
-            </div>
-            <div class="mb-10"><label class="text-[9px] font-black text-rose-500 uppercase tracking-widest ml-1 text-rose-500/80">Maintenance Reason (Displayed in App)</label><textarea id="appReason" rows="3" class="w-full px-6 py-5 bg-slate-50 border-2 border-rose-50 rounded-3xl font-black text-slate-600 resize-none mt-2 outline-none">${s.AppOffReason}</textarea></div>
-            <div class="flex justify-end"><button onclick="saveSettings()" class="bg-slate-900 text-white px-16 py-5 rounded-3xl font-black text-[11px] tracking-widest uppercase shadow-2xl hover:bg-blue-600 transition-all">Update Cloud Config</button></div>
-        </div>
-    `;
-}
-
-function handleToggleChange(el) { const status = el.checked ? 'on' : 'off'; showToast('ENV UPDATE', `Setting server to ${status.toUpperCase()} mode`, 'info'); saveSettings(status); }
-
-async function saveSettings(forcedStatus = null) {
-    const status = forcedStatus || (document.getElementById('appStatusToggle')?.checked ? 'on' : 'off');
-    const data = { appVersion: document.getElementById('appV').value, appChargeFee: document.getElementById('appFee').value, paymentGatewayFee: document.getElementById('pgFee').value, gst: document.getElementById('gst').value, appOffReason: document.getElementById('appReason').value, appOnOffFunction: status };
-    const res = await fetch(`${API_BASE}/settings`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-    if (res.ok) { showToast('SUCCESS', 'Cloud config persistent', 'success'); if (!forcedStatus) renderAppSettings(); }
-}
-
 // --- Master Data (States, Borders, Capacity) ---
 
 async function renderStates() {
@@ -711,6 +677,10 @@ async function renderAppSettings() {
                     <div>
                         <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Offline Reason</label>
                         <input id="cfgOffReason" type="text" value="${s.AppOffReason || ''}" placeholder="Maintenance in progress" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                    <div class="col-span-1 md:col-span-3 pt-2">
+                        <label class="text-[10px] font-black text-amber-700 uppercase tracking-widest block mb-2"><i class="fas fa-key text-amber-500 mr-1"></i> Firebase Cloud Messaging (FCM) Server Key</label>
+                        <input id="cfgFirebaseKey" type="password" value="${s.FirebaseServerKey || ''}" placeholder="AAAAxxxx... (Paste Firebase FCM Server Key for Push Notifications)" class="w-full px-5 py-3.5 bg-amber-50/50 border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
                     </div>
                 </div>
             </div>
@@ -1074,7 +1044,8 @@ async function saveAppSettings() {
         hdfcPaymentLinkUrl: hdfcMode === 'live' ? hdfcLiveUrl : hdfcTestUrl,
         phonepeMerchantId: document.getElementById('cfgPhonePeMerchantId') ? document.getElementById('cfgPhonePeMerchantId').value : '',
         paytmMerchantId: document.getElementById('cfgPaytmMerchantId') ? document.getElementById('cfgPaytmMerchantId').value : '',
-        cashfreeAppId: document.getElementById('cfgCashfreeAppId') ? document.getElementById('cfgCashfreeAppId').value : ''
+        cashfreeAppId: document.getElementById('cfgCashfreeAppId') ? document.getElementById('cfgCashfreeAppId').value : '',
+        firebaseServerKey: document.getElementById('cfgFirebaseKey') ? document.getElementById('cfgFirebaseKey').value : ''
     };
 
     try {
