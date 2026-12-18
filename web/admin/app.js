@@ -76,10 +76,19 @@ function startAutoRefresh() {
 }
 
 function formatDateTime(isoString) {
+    if (!isoString) return { date: 'N/A', time: '' };
     const d = new Date(isoString);
+    if (isNaN(d.getTime())) return { date: 'N/A', time: '' };
     const date = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
     const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
     return { date, time };
+}
+
+function getStatusStyle(status) {
+    const s = (status || '').toUpperCase();
+    if (s === 'SUCCESS') return 'bg-emerald-100 text-emerald-700 border border-emerald-200';
+    if (s === 'FAILED') return 'bg-rose-100 text-rose-700 border border-rose-200';
+    return 'bg-amber-100 text-amber-700 border border-amber-200';
 }
 
 let customFromDate = '';
@@ -153,6 +162,8 @@ function clearAllFilters() {
     dateFilter = 'all';
     customFromDate = '';
     customToDate = '';
+    taxStatusFilter = 'ALL';
+    insStatusFilter = 'ALL';
     const sV = document.getElementById('searchVehicle'); if (sV) sV.value = '';
     const sI = document.getElementById('searchIns'); if (sI) sI.value = '';
     showSection(currentSection);
@@ -209,11 +220,6 @@ function applyCustomDateFilter() {
     closeModal();
     showSection(currentSection);
     showToast('DATE FILTER APPLIED', `Filtered from ${fD || 'start'} to ${tD || 'today'}`, 'success');
-}
-
-function setDashboardFilter(preset) {
-    dashboardFilter = preset;
-    renderDashboard();
 }
 
 // --- Render Dashboard ---
@@ -344,24 +350,25 @@ let insStatusFilter = 'ALL';
 
 function setTaxStatusFilter(st) {
     taxStatusFilter = st;
-    renderDriverRequests();
+    filterDriverTable();
 }
 
 function setInsStatusFilter(st) {
     insStatusFilter = st;
-    renderInsuranceRequests();
+    filterInsTable();
 }
 
 function filterDriverTable() {
     const q = (document.getElementById('searchVehicle')?.value || '').toUpperCase().trim();
-    let filtered = driverRequestsCache;
+    let filtered = driverRequestsCache || [];
     if (q) {
-        filtered = filtered.filter(r =>
-            r.vehicleNumber.toUpperCase().includes(q) ||
-            r.visitingState.toUpperCase().includes(q) ||
-            r.entryBorder.toUpperCase().includes(q) ||
-            (r.whatsappNumber && r.whatsappNumber.includes(q))
-        );
+        filtered = filtered.filter(r => {
+            const vNo = (r.vehicleNumber || '').toUpperCase();
+            const state = (r.visitingState || '').toUpperCase();
+            const border = (r.entryBorder || '').toUpperCase();
+            const phone = (r.whatsappNumber || '');
+            return vNo.includes(q) || state.includes(q) || border.includes(q) || phone.includes(q);
+        });
     }
     if (taxStatusFilter !== 'ALL') {
         filtered = filtered.filter(r => r.paymentStatus === taxStatusFilter);
@@ -371,12 +378,13 @@ function filterDriverTable() {
 
 function filterInsTable() {
     const q = (document.getElementById('searchIns')?.value || '').toUpperCase().trim();
-    let filtered = insuranceRequestsCache;
+    let filtered = insuranceRequestsCache || [];
     if (q) {
-        filtered = filtered.filter(r =>
-            r.vehicleNumber.toUpperCase().includes(q) ||
-            (r.whatsappNumber && r.whatsappNumber.includes(q))
-        );
+        filtered = filtered.filter(r => {
+            const vNo = (r.vehicleNumber || '').toUpperCase();
+            const phone = (r.whatsappNumber || '');
+            return vNo.includes(q) || phone.includes(q);
+        });
     }
     if (insStatusFilter !== 'ALL') {
         filtered = filtered.filter(r => (r.status || 'PENDING') === insStatusFilter);
@@ -423,30 +431,30 @@ async function renderDriverRequests() {
                 </div>
             </div>
 
-            <!-- Filter Analytics Summary Bar (Always Inline!) -->
+            <!-- Filter Analytics Summary Bar (Directly Inline!) -->
             <div id="tax-summary-bar" class="grid grid-cols-2 md:grid-cols-5 gap-4">
-                <div onclick="setTaxStatusFilter('ALL')" class="card p-4 border cursor-pointer transition-all ${taxStatusFilter === 'ALL' ? 'bg-blue-100/90 border-blue-600 shadow-md ring-2 ring-blue-500' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
+                <div onclick="setTaxStatusFilter('ALL'); renderDriverRequests();" class="card p-4 border cursor-pointer transition-all ${taxStatusFilter === 'ALL' ? 'bg-blue-100/90 border-blue-600 shadow-md ring-2 ring-blue-500' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
                     <div class="flex justify-between items-center mb-1">
                         <p class="text-[9px] font-black ${taxStatusFilter === 'ALL' ? 'text-blue-800' : 'text-slate-400'} uppercase tracking-widest">FILTERED TOTAL</p>
                         ${taxStatusFilter === 'ALL' ? `<i class="fas fa-circle-check text-blue-600 text-sm"></i>` : ''}
                     </div>
                     <p class="text-xl font-black text-slate-800">${totalCount}</p>
                 </div>
-                <div onclick="setTaxStatusFilter('PENDING')" class="card p-4 border cursor-pointer transition-all ${taxStatusFilter === 'PENDING' ? 'bg-amber-100 border-amber-600 shadow-md ring-2 ring-amber-500' : 'bg-amber-50/60 border-amber-200 hover:bg-amber-100/50'}">
+                <div onclick="setTaxStatusFilter('PENDING'); renderDriverRequests();" class="card p-4 border cursor-pointer transition-all ${taxStatusFilter === 'PENDING' ? 'bg-amber-100 border-amber-600 shadow-md ring-2 ring-amber-500' : 'bg-amber-50/60 border-amber-200 hover:bg-amber-100/50'}">
                     <div class="flex justify-between items-center mb-1">
                         <p class="text-[9px] font-black text-amber-800 uppercase tracking-widest">PENDING</p>
                         ${taxStatusFilter === 'PENDING' ? `<i class="fas fa-circle-check text-amber-600 text-sm"></i>` : ''}
                     </div>
                     <p class="text-xl font-black text-amber-800">${pendingCount}</p>
                 </div>
-                <div onclick="setTaxStatusFilter('SUCCESS')" class="card p-4 border cursor-pointer transition-all ${taxStatusFilter === 'SUCCESS' ? 'bg-emerald-100 border-emerald-600 shadow-md ring-2 ring-emerald-500' : 'bg-emerald-50/60 border-emerald-200 hover:bg-emerald-100/50'}">
+                <div onclick="setTaxStatusFilter('SUCCESS'); renderDriverRequests();" class="card p-4 border cursor-pointer transition-all ${taxStatusFilter === 'SUCCESS' ? 'bg-emerald-100 border-emerald-600 shadow-md ring-2 ring-emerald-500' : 'bg-emerald-50/60 border-emerald-200 hover:bg-emerald-100/50'}">
                     <div class="flex justify-between items-center mb-1">
                         <p class="text-[9px] font-black text-emerald-800 uppercase tracking-widest">SUCCESS</p>
                         ${taxStatusFilter === 'SUCCESS' ? `<i class="fas fa-circle-check text-emerald-600 text-sm"></i>` : ''}
                     </div>
                     <p class="text-xl font-black text-emerald-800">${successCount}</p>
                 </div>
-                <div onclick="setTaxStatusFilter('FAILED')" class="card p-4 border cursor-pointer transition-all ${taxStatusFilter === 'FAILED' ? 'bg-rose-100 border-rose-600 shadow-md ring-2 ring-rose-500' : 'bg-rose-50/60 border-rose-200 hover:bg-rose-100/50'}">
+                <div onclick="setTaxStatusFilter('FAILED'); renderDriverRequests();" class="card p-4 border cursor-pointer transition-all ${taxStatusFilter === 'FAILED' ? 'bg-rose-100 border-rose-600 shadow-md ring-2 ring-rose-500' : 'bg-rose-50/60 border-rose-200 hover:bg-rose-100/50'}">
                     <div class="flex justify-between items-center mb-1">
                         <p class="text-[9px] font-black text-rose-800 uppercase tracking-widest">FAILED</p>
                         ${taxStatusFilter === 'FAILED' ? `<i class="fas fa-circle-check text-rose-600 text-sm"></i>` : ''}
@@ -490,23 +498,42 @@ async function renderDriverRequests() {
 function renderDriverRows(data) {
     const container = document.getElementById('driver-rows');
     if (!container) return;
+    if (!data || data.length === 0) {
+        container.innerHTML = `<tr><td colspan="12" class="p-10 text-center text-slate-400 font-bold">No tax requests found for the selected filter</td></tr>`;
+        return;
+    }
     container.innerHTML = data.map(r => {
         const created = formatDateTime(r.createdAt);
+        const vNo = r.vehicleNumber || 'N/A';
+        const vState = r.visitingState || 'N/A';
+        const eBorder = r.entryBorder || 'N/A';
+        const seats = r.seatCapacity || 0;
+        const duration = r.taxDuration || 'N/A';
+
+        let fromD = 'N/A';
+        let toD = 'N/A';
+        try { if (r.taxFromDate) fromD = new Date(r.taxFromDate).toLocaleDateString(); } catch(e){}
+        try { if (r.taxToDate) toD = new Date(r.taxToDate).toLocaleDateString(); } catch(e){}
+
+        const phone = r.whatsappNumber || 'N/A';
+        const total = r.totalPayment || 0;
+        const status = r.paymentStatus || 'PENDING';
+
         return `
         <tr class="hover:bg-blue-50/20 text-[11px] font-bold text-slate-600">
             <td class="p-4 text-center text-slate-300">#${r.id}</td>
-            <td class="p-4"><span class="copyable font-black text-slate-800" onclick="copyText('${r.vehicleNumber}')">${r.vehicleNumber}</span></td>
-            <td class="p-4 uppercase"><span class="copyable" onclick="copyText('${r.visitingState}')">${r.visitingState}</span></td>
-            <td class="p-4 uppercase"><span class="copyable" onclick="copyText('${r.entryBorder}')">${r.entryBorder}</span></td>
-            <td class="p-4 text-center font-black text-slate-400">${r.seatCapacity}S</td>
-            <td class="p-4 text-center font-black text-slate-500 uppercase">${r.taxDuration}</td>
+            <td class="p-4"><span class="copyable font-black text-slate-800" onclick="copyText('${vNo}')">${vNo}</span></td>
+            <td class="p-4 uppercase"><span class="copyable" onclick="copyText('${vState}')">${vState}</span></td>
+            <td class="p-4 uppercase"><span class="copyable" onclick="copyText('${eBorder}')">${eBorder}</span></td>
+            <td class="p-4 text-center font-black text-slate-400">${seats}S</td>
+            <td class="p-4 text-center font-black text-slate-500 uppercase">${duration}</td>
             <td class="p-4">
                  <div class="flex flex-col text-[8px] uppercase tracking-tighter text-slate-300 font-black">
                     <div class="flex justify-between px-1 mb-0.5"><span>From</span> <span>To</span></div>
                     <div class="flex items-center justify-between bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100 text-[10px] font-black text-slate-500">
-                        <span class="copyable" onclick="copyText('${new Date(r.taxFromDate).toLocaleDateString()}')">${new Date(r.taxFromDate).toLocaleDateString()}</span>
+                        <span class="copyable" onclick="copyText('${fromD}')">${fromD}</span>
                         <i class="fas fa-caret-right text-slate-200"></i>
-                        <span class="copyable" onclick="copyText('${new Date(r.taxToDate).toLocaleDateString()}')">${new Date(r.taxToDate).toLocaleDateString()}</span>
+                        <span class="copyable" onclick="copyText('${toD}')">${toD}</span>
                     </div>
                  </div>
             </td>
@@ -514,12 +541,12 @@ function renderDriverRows(data) {
                 <p class="text-slate-800 font-black">${created.date}</p>
                 <p class="text-[9px] font-black text-slate-400 uppercase tracking-tighter">${created.time}</p>
             </td>
-            <td class="p-4 text-center"><span class="copyable text-emerald-600 font-black bg-emerald-50 px-3 py-1 rounded-lg border border-emerald-100" onclick="copyText('${r.whatsappNumber}')"><i class="fab fa-whatsapp"></i> ${r.whatsappNumber}</span></td>
-            <td class="p-4 text-center font-black text-blue-600">₹${r.totalPayment}</td>
-            <td class="p-4 text-center"><span class="status-pill ${getStatusStyle(r.paymentStatus)}">${r.paymentStatus}</span></td>
+            <td class="p-4 text-center"><span class="copyable text-emerald-600 font-black bg-emerald-50 px-3 py-1 rounded-lg border border-emerald-100" onclick="copyText('${phone}')"><i class="fab fa-whatsapp"></i> ${phone}</span></td>
+            <td class="p-4 text-center font-black text-blue-600">₹${total}</td>
+            <td class="p-4 text-center"><span class="status-pill ${getStatusStyle(status)}">${status}</span></td>
             <td class="p-4 text-right">
                 <div class="flex justify-end space-x-1">
-                    <button onclick="openNotificationModal('${r.vehicleNumber}')" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all shadow-sm"><i class="fas fa-paper-plane text-[10px]"></i></button>
+                    <button onclick="openNotificationModal('${vNo}')" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all shadow-sm"><i class="fas fa-paper-plane text-[10px]"></i></button>
                     <button onclick="openUploadModal(${r.id}, 'tax')" class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-emerald-600 hover:text-white transition-all ${r.hasPdf ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : ''}"><i class="fas fa-file-arrow-up text-[11px]"></i></button>
                     ${r.hasPdf ? `
                         <button onclick="downloadPDF(${r.id}, 'tax')" class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100 hover:bg-indigo-600 hover:text-white transition-all"><i class="fas fa-download text-[11px]"></i></button>
@@ -629,14 +656,20 @@ async function renderInsuranceRequests() {
 function renderInsRows(data) {
     const container = document.getElementById('ins-rows');
     if (!container) return;
+    if (!data || data.length === 0) {
+        container.innerHTML = `<tr><td colspan="6" class="p-10 text-center text-slate-400 font-bold">No insurance requests found for the selected filter</td></tr>`;
+        return;
+    }
     container.innerHTML = data.map(r => {
         const created = formatDateTime(r.createdAt);
         const st = r.status || 'PENDING';
+        const vNo = r.vehicleNumber || 'N/A';
+        const phone = r.whatsappNumber || 'N/A';
         return `
         <tr class="hover:bg-emerald-50/20 font-bold text-slate-600 text-xs">
             <td class="p-6 text-center text-slate-300">#${r.id}</td>
-            <td class="p-6"><span class="copyable font-black text-slate-800 text-sm" onclick="copyText('${r.vehicleNumber}')">${r.vehicleNumber}</span></td>
-            <td class="p-6"><span class="copyable text-emerald-600 font-black bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-100" onclick="copyText('${r.whatsappNumber}')"><i class="fab fa-whatsapp"></i> ${r.whatsappNumber}</span></td>
+            <td class="p-6"><span class="copyable font-black text-slate-800 text-sm" onclick="copyText('${vNo}')">${vNo}</span></td>
+            <td class="p-6"><span class="copyable text-emerald-600 font-black bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-100" onclick="copyText('${phone}')"><i class="fab fa-whatsapp"></i> ${phone}</span></td>
             <td class="p-6 text-center">
                 <p class="text-slate-700 font-black">${created.date}</p>
                 <p class="text-[9px] font-black text-slate-400 uppercase tracking-tighter">${created.time}</p>
@@ -644,7 +677,7 @@ function renderInsRows(data) {
             <td class="p-6 text-center"><span class="status-pill ${getStatusStyle(st)}">${st}</span></td>
             <td class="p-6 text-right">
                 <div class="flex justify-end space-x-1">
-                    <button onclick="openNotificationModal('${r.vehicleNumber}')" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all shadow-sm"><i class="fas fa-paper-plane text-[10px]"></i></button>
+                    <button onclick="openNotificationModal('${vNo}')" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all shadow-sm"><i class="fas fa-paper-plane text-[10px]"></i></button>
                     <button onclick="openUploadModal(${r.id}, 'ins')" class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center hover:bg-emerald-600 hover:text-white transition-all ${r.hasPdf ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : ''}"><i class="fas fa-file-upload text-[11px]"></i></button>
                     ${r.hasPdf ? `
                         <button onclick="downloadPDF(${r.id}, 'ins')" class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100 hover:bg-indigo-600 hover:text-white transition-all"><i class="fas fa-download text-[11px]"></i></button>
