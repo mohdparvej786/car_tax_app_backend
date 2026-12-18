@@ -2,6 +2,7 @@ package config
 
 import (
 	"log"
+	"strings"
 
 	"github.com/joho/godotenv"
 	"github.com/spf13/viper"
@@ -20,7 +21,30 @@ type Config struct {
 	DBName      string
 	DBSSLMode   string
 
-	JWTSecret string
+	JWTSecret         string
+	DataEncryptionKey string
+
+	AdminPath     string
+	AdminUsername string
+	AdminPassword string
+	AdminFullName string
+	AdminEmail    string
+	AdminReset2FA bool
+}
+
+func normalizeAdminPath(p string) string {
+	p = strings.TrimSpace(p)
+	if p == "" {
+		return "/admin"
+	}
+	if !strings.HasPrefix(p, "/") {
+		p = "/" + p
+	}
+	p = strings.TrimRight(p, "/")
+	if p == "" {
+		return "/admin"
+	}
+	return p
 }
 
 func LoadConfig() *Config {
@@ -40,6 +64,11 @@ func LoadConfig() *Config {
 
 	// Support Render's PORT environment variable
 	port := getEnv("PORT", getEnv("APP_PORT", "8080"))
+	jwtSecret := getEnv("JWT_SECRET", "default_secret_key")
+	encKey := getEnv("DATA_ENCRYPTION_KEY", "")
+	if encKey == "" {
+		encKey = jwtSecret
+	}
 
 	cfg := &Config{
 		AppName: getEnv("APP_NAME", "Car Tax Backend"),
@@ -54,11 +83,23 @@ func LoadConfig() *Config {
 		DBName:      getEnv("DB_NAME", "car_tax_app"),
 		DBSSLMode:   getEnv("DB_SSLMODE", "disable"),
 
-		JWTSecret: getEnv("JWT_SECRET", "default_secret_key"),
+		JWTSecret:         jwtSecret,
+		DataEncryptionKey: encKey,
+
+		AdminPath:     normalizeAdminPath(getEnv("ADMIN_PATH", "")),
+		AdminUsername: strings.TrimSpace(getEnv("ADMIN_USERNAME", "")),
+		AdminPassword: getEnv("ADMIN_PASSWORD", ""),
+		AdminFullName: getEnv("ADMIN_FULL_NAME", "Administrator"),
+		AdminEmail:    strings.TrimSpace(getEnv("ADMIN_EMAIL", "")),
+		AdminReset2FA: strings.EqualFold(strings.TrimSpace(getEnv("ADMIN_RESET_2FA", "false")), "true"),
 	}
 
 	if cfg.JWTSecret == "" {
 		log.Fatal("JWT_SECRET is missing")
+	}
+
+	if cfg.AppEnv == "production" && cfg.AdminPath == "/admin" {
+		log.Println("⚠️  WARNING: ADMIN_PATH is not set to a secret path; set ADMIN_PATH in Oracle .env!")
 	}
 
 	log.Println("APP_PORT =", cfg.AppPort)

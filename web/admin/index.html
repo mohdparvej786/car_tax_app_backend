@@ -4,7 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Car Tax Admin | Professional Console</title>
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <title>Parvej Group | Car Tax Console</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
@@ -20,7 +21,6 @@
             font-family: 'Plus Jakarta Sans', sans-serif;
             background-color: #f1f5f9;
             color: #1e293b;
-            transition: all 0.3s;
         }
 
         .sidebar-item {
@@ -28,7 +28,7 @@
             align-items: center;
             padding: 0.75rem 1.25rem;
             color: #94a3b8;
-            transition: all 0.3s;
+            transition: all 0.25s;
             border-radius: 0.75rem;
             margin: 0.15rem 0.75rem;
             font-weight: 600;
@@ -39,7 +39,7 @@
         .sidebar-item i {
             width: 1.5rem;
             margin-right: 0.75rem;
-            font-size: 1.1rem;
+            font-size: 1.05rem;
         }
 
         .sidebar-item:hover {
@@ -53,7 +53,6 @@
             box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);
         }
 
-        /* --- Collapsible Sidebar --- */
         #sidebar {
             width: 280px;
             transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -83,7 +82,7 @@
         .card {
             background: white;
             border-radius: 1.25rem;
-            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.08);
             border: 1px solid rgba(226, 232, 240, 0.8);
         }
 
@@ -97,25 +96,6 @@
             color: var(--primary);
             background: rgba(37, 99, 235, 0.05);
             border-radius: 4px;
-        }
-
-        .copy-tooltip {
-            position: absolute;
-            bottom: 100%;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #1e293b;
-            color: white;
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-size: 10px;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.2s;
-        }
-
-        .copyable:active .copy-tooltip {
-            opacity: 1;
         }
 
         .filter-chip {
@@ -143,7 +123,6 @@
             text-transform: uppercase;
         }
 
-        /* --- Professional Toggle Switch --- */
         .switch {
             position: relative;
             display: inline-block;
@@ -189,7 +168,6 @@
             transform: translateX(26px);
         }
 
-        /* Custom scrollbar */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -206,116 +184,275 @@
     </style>
 </head>
 
-<body class="h-screen overflow-hidden flex">
+<body class="h-screen overflow-hidden">
 
-    <!-- Sidebar -->
-    <aside id="sidebar" class="bg-[#0f172a] h-full flex flex-col shadow-2xl z-30 flex-shrink-0">
-        <div class="p-6 flex items-center justify-between">
-            <div class="flex items-center space-x-3 overflow-hidden">
-                <div class="w-10 h-10 bg-blue-600 rounded-xl flex-shrink-0 flex items-center justify-center">
-                    <i class="fas fa-car-side text-white"></i>
-                </div>
-                <div class="sidebar-header-text">
-                    <h1 class="text-white text-lg font-black tracking-tight">CarTax<span
-                            class="text-blue-500 italic">PRO</span></h1>
-                </div>
-            </div>
-            <button onclick="toggleSidebar()" class="text-slate-500 hover:text-white transition-colors p-2">
-                <i id="sidebar-toggle-icon" class="fas fa-bars-staggered"></i>
-            </button>
-        </div>
-
-        <nav class="flex-1 overflow-y-auto custom-scrollbar pt-4">
-            <div class="px-6 mb-8">
-                <p class="sidebar-section-label text-[10px] font-black text-slate-600 uppercase tracking-widest mb-4">
-                    Operations</p>
-                <a href="#" onclick="showSection('dashboard')" class="sidebar-item active" id="nav-dashboard">
-                    <i class="fas fa-chart-line"></i> <span class="sidebar-text">Dashboard</span>
-                </a>
-                <a href="#" onclick="showSection('driver-requests')" class="sidebar-item" id="nav-driver-requests">
-                    <i class="fas fa-file-invoice"></i> <span class="sidebar-text">Tax Requests</span>
-                </a>
-                <a href="#" onclick="showSection('insurance-requests')" class="sidebar-item"
-                    id="nav-insurance-requests">
-                    <i class="fas fa-shield-check"></i> <span class="sidebar-text">Insurance Req</span>
-                </a>
-            </div>
-
-            <div class="px-6 mb-8">
-                <p class="sidebar-section-label text-[10px] font-black text-slate-600 uppercase tracking-widest mb-4">
-                    Master Data</p>
-                <a href="#" onclick="showSection('states')" class="sidebar-item" id="nav-states">
-                    <i class="fas fa-map"></i> <span class="sidebar-text">States Master</span>
-                </a>
-                <a href="#" onclick="showSection('borders')" class="sidebar-item" id="nav-borders">
-                    <i class="fas fa-door-open"></i> <span class="sidebar-text">Borders</span>
-                </a>
-                <a href="#" onclick="showSection('capacity')" class="sidebar-item" id="nav-capacity">
-                    <i class="fas fa-users"></i> <span class="sidebar-text">Seat Capacity</span>
-                </a>
-                <a href="#" onclick="showSection('tax')" class="sidebar-item" id="nav-tax">
-                    <i class="fas fa-indian-rupee-sign"></i> <span class="sidebar-text">Pricing Engine</span>
-                </a>
-            </div>
-
-            <div class="px-6 mb-8">
-                <p class="sidebar-section-label text-[10px] font-black text-slate-600 uppercase tracking-widest mb-4">
-                    Settings</p>
-                <a href="#" onclick="showSection('notification-settings')" class="sidebar-item"
-                    id="nav-notification-settings">
-                    <i class="fas fa-bell"></i> <span class="sidebar-text">Notifications</span>
-                </a>
-                <a href="#" onclick="showSection('app-settings')" class="sidebar-item" id="nav-app-settings">
-                    <i class="fas fa-sliders"></i> <span class="sidebar-text">App Config</span>
-                </a>
-            </div>
-        </nav>
-
-        <div class="p-6 bg-[#1e293b]/50 border-t border-slate-800">
-            <div class="flex items-center space-x-3 overflow-hidden">
+    <!-- Secure Authentication Gate (shown until authenticated + 2FA verified) -->
+    <div id="auth-gate"
+        class="fixed inset-0 z-50 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-md my-auto">
+            <!-- Brand -->
+            <div class="text-center mb-8">
                 <div
-                    class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex-shrink-0 flex items-center justify-center text-white font-bold">
-                    A</div>
-                <div class="flex-1 sidebar-text">
-                    <p class="text-sm font-bold text-white truncate">Administrator</p>
-                    <p class="text-[10px] text-slate-500 font-bold uppercase tracking-tighter">Root Access</p>
+                    class="w-16 h-16 bg-blue-600 rounded-2xl mx-auto flex items-center justify-center shadow-2xl shadow-blue-600/40 mb-4">
+                    <i class="fas fa-shield-halved text-white text-2xl"></i>
                 </div>
+                <h1 class="text-2xl font-black text-white tracking-tight">Parvej Group <span
+                        class="text-blue-400 italic">CarTax</span></h1>
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mt-1">Restricted Operations
+                    Console</p>
+            </div>
+
+            <!-- Checking Session Spinner -->
+            <div id="auth-loading" class="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-10 text-center">
+                <div class="animate-spin rounded-full h-10 w-10 border-[3px] border-blue-500/30 border-t-blue-500 mx-auto mb-4"></div>
+                <p class="text-xs font-bold text-slate-300 uppercase tracking-widest">Verifying secure session...</p>
+            </div>
+
+            <!-- Step 1: Login Form -->
+            <div id="auth-login-card"
+                class="hidden bg-white/95 backdrop-blur-xl border border-white/20 rounded-3xl p-8 shadow-2xl">
+                <h2 class="text-lg font-black text-slate-800 tracking-tight mb-1">Authorized Sign In</h2>
+                <p class="text-xs font-bold text-slate-400 mb-6">Admin uses Username • Employees use Mobile Number</p>
+
+                <div id="login-error"
+                    class="hidden mb-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold"></div>
+
+                <form id="login-form" class="space-y-4">
+                    <div>
+                        <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1.5">Username
+                            or Mobile Number</label>
+                        <div class="relative">
+                            <i class="fas fa-user text-slate-400 absolute left-4 top-3.5 text-sm"></i>
+                            <input id="login-identifier" type="text" autocomplete="username" required
+                                placeholder="Enter username or 10-digit mobile"
+                                class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-sm text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label
+                            class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1.5">Password</label>
+                        <div class="relative">
+                            <i class="fas fa-lock text-slate-400 absolute left-4 top-3.5 text-sm"></i>
+                            <input id="login-password" type="password" autocomplete="current-password" required
+                                placeholder="••••••••••"
+                                class="w-full pl-11 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-sm text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+                            <button type="button" id="toggle-login-pw"
+                                class="absolute right-4 top-3 text-slate-400 hover:text-slate-600"><i
+                                    class="fas fa-eye text-sm"></i></button>
+                        </div>
+                    </div>
+                    <button id="login-submit" type="submit"
+                        class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs uppercase tracking-widest shadow-lg shadow-blue-600/30 transition-all">
+                        <i class="fas fa-right-to-bracket mr-2"></i> Continue Securely
+                    </button>
+                </form>
+                <p class="text-[10px] font-bold text-slate-400 text-center mt-5">
+                    <i class="fas fa-lock text-emerald-500 mr-1"></i> Protected by Bcrypt, HttpOnly Cookies & 2FA
+                </p>
+            </div>
+
+            <!-- Step 2a: First-time Google Authenticator Setup -->
+            <div id="auth-2fa-setup-card"
+                class="hidden bg-white/95 backdrop-blur-xl border border-white/20 rounded-3xl p-8 shadow-2xl max-h-[85vh] overflow-y-auto">
+                <div class="flex items-center space-x-2 mb-2">
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase tracking-widest">2FA Setup Required</span>
+                </div>
+                <h2 class="text-lg font-black text-slate-800 tracking-tight mb-1">Set Up Google Authenticator</h2>
+                <p class="text-xs font-bold text-slate-500 mb-5">Scan this QR code in Google Authenticator (100% Free App), save your recovery codes, then enter the 6-digit code.</p>
+
+                <div id="setup-error"
+                    class="hidden mb-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold"></div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center mb-4">
+                    <img id="totp-qr-img" src="" alt="2FA QR Code" class="w-44 h-44 mx-auto rounded-xl bg-white p-2 border border-slate-200 shadow-sm">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-3 mb-1">Manual Setup Key</p>
+                    <div class="flex items-center justify-center space-x-2">
+                        <code id="totp-secret-text" class="text-xs font-mono font-black text-slate-800 bg-white px-3 py-1.5 rounded-lg border border-slate-200 break-all"></code>
+                        <button type="button" id="copy-totp-secret" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-blue-600 hover:text-white text-slate-700 text-xs font-bold transition-all"><i class="fas fa-copy"></i></button>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <p class="text-[10px] font-black text-amber-800 uppercase tracking-widest"><i class="fas fa-key mr-1"></i> Save These 8 Backup Codes (Shown Once!)</p>
+                        <button type="button" id="download-recovery-codes" class="text-[10px] font-black text-amber-700 hover:text-amber-900 underline">Download .txt</button>
+                    </div>
+                    <div id="recovery-codes-grid" class="grid grid-cols-2 gap-1.5 font-mono text-xs font-black text-amber-900"></div>
+                </div>
+
+                <form id="setup-2fa-form" class="space-y-4">
+                    <div>
+                        <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1.5">Enter 6-Digit Code from App</label>
+                        <input id="setup-totp-code" type="text" inputmode="numeric" maxlength="6" required placeholder="000000"
+                            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl font-mono font-black text-center text-xl tracking-[0.4em] text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <button id="setup-2fa-submit" type="submit"
+                        class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-widest shadow-lg transition-all">
+                        <i class="fas fa-check-shield mr-2"></i> Activate 2FA & Enter Console
+                    </button>
+                    <button type="button" onclick="window.authCancelToLogin()"
+                        class="w-full py-2 text-xs font-bold text-slate-400 hover:text-slate-600">Cancel & Back to Login</button>
+                </form>
+            </div>
+
+            <!-- Step 2b: Google Authenticator Verification -->
+            <div id="auth-2fa-verify-card"
+                class="hidden bg-white/95 backdrop-blur-xl border border-white/20 rounded-3xl p-8 shadow-2xl">
+                <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-mobile-screen-button text-xl"></i>
+                </div>
+                <h2 class="text-lg font-black text-slate-800 text-center tracking-tight mb-1">Two-Factor Verification</h2>
+                <p id="verify-user-label" class="text-xs font-bold text-slate-400 text-center mb-6">Enter the 6-digit code from Google Authenticator (or an 8-char backup code)</p>
+
+                <div id="verify-error"
+                    class="hidden mb-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold"></div>
+
+                <form id="verify-2fa-form" class="space-y-4">
+                    <input id="verify-totp-code" type="text" autocomplete="one-time-code" required placeholder="123456"
+                        class="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-mono font-black text-center text-2xl tracking-[0.35em] text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+                    <button id="verify-2fa-submit" type="submit"
+                        class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs uppercase tracking-widest shadow-lg transition-all">
+                        <i class="fas fa-shield-check mr-2"></i> Verify & Unlock Console
+                    </button>
+                    <button type="button" onclick="window.authCancelToLogin()"
+                        class="w-full py-2 text-xs font-bold text-slate-400 hover:text-slate-600">Use Different Account</button>
+                </form>
             </div>
         </div>
-    </aside>
+    </div>
 
-    <!-- Main Content -->
-    <main class="flex-1 flex flex-col h-full bg-[#f8fafc] overflow-hidden">
-        <!-- Top Header -->
-        <header class="h-20 bg-white border-b border-slate-200 flex items-center justify-between px-10 z-20">
-            <div>
-                <h2 id="section-title" class="text-2xl font-black text-slate-800 tracking-tight">Dashboard</h2>
-                <p id="section-desc" class="text-xs text-slate-500 font-bold italic">Overview of operations</p>
-            </div>
-
-            <div class="flex items-center space-x-4">
-                <div id="live-indicator"
-                    class="flex items-center px-4 py-2 bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100">
-                    <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse mr-2"></span>
-                    <span class="text-[10px] font-black uppercase tracking-widest">Real-time Stream</span>
+    <!-- Authenticated Admin Console Shell (hidden until auth + 2FA succeed) -->
+    <div id="admin-app-shell" class="hidden h-screen overflow-hidden flex">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="bg-[#0f172a] h-full flex flex-col shadow-2xl z-30 flex-shrink-0">
+            <div class="p-6 flex items-center justify-between">
+                <div class="flex items-center space-x-3 overflow-hidden">
+                    <div class="w-10 h-10 bg-blue-600 rounded-xl flex-shrink-0 flex items-center justify-center">
+                        <i class="fas fa-car-side text-white"></i>
+                    </div>
+                    <div class="sidebar-header-text">
+                        <h1 class="text-white text-lg font-black tracking-tight">CarTax<span
+                                class="text-blue-500 italic">PRO</span></h1>
+                        <p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest">Parvej Group</p>
+                    </div>
                 </div>
-                <button onclick="refreshData()"
-                    class="w-10 h-10 bg-white border border-slate-200 rounded-xl flex items-center justify-center hover:bg-slate-50 text-slate-600 transition-all shadow-sm">
-                    <i class="fas fa-rotate"></i>
+                <button onclick="toggleSidebar()" class="text-slate-500 hover:text-white transition-colors p-2">
+                    <i id="sidebar-toggle-icon" class="fas fa-bars-staggered"></i>
                 </button>
             </div>
-        </header>
 
-        <!-- Content -->
-        <div class="flex-1 overflow-auto p-10" id="content-area"></div>
-    </main>
+            <nav class="flex-1 overflow-y-auto pt-2">
+                <div id="nav-group-ops" class="px-6 mb-6">
+                    <p class="sidebar-section-label text-[10px] font-black text-slate-600 uppercase tracking-widest mb-3">
+                        Operations</p>
+                    <a href="#" onclick="showSection('dashboard'); return false;" class="sidebar-item" id="nav-dashboard" data-perm="dashboard">
+                        <i class="fas fa-chart-line"></i> <span class="sidebar-text">Dashboard</span>
+                    </a>
+                    <a href="#" onclick="showSection('driver-requests'); return false;" class="sidebar-item" id="nav-driver-requests" data-perm="driver_requests">
+                        <i class="fas fa-file-invoice"></i> <span class="sidebar-text">Tax Requests</span>
+                    </a>
+                    <a href="#" onclick="showSection('insurance-requests'); return false;" class="sidebar-item" id="nav-insurance-requests" data-perm="insurance_requests">
+                        <i class="fas fa-shield-check"></i> <span class="sidebar-text">Insurance Req</span>
+                    </a>
+                </div>
+
+                <div id="nav-group-master" class="px-6 mb-6">
+                    <p class="sidebar-section-label text-[10px] font-black text-slate-600 uppercase tracking-widest mb-3">
+                        Master Data</p>
+                    <a href="#" onclick="showSection('states'); return false;" class="sidebar-item" id="nav-states" data-perm="states">
+                        <i class="fas fa-map"></i> <span class="sidebar-text">States Master</span>
+                    </a>
+                    <a href="#" onclick="showSection('borders'); return false;" class="sidebar-item" id="nav-borders" data-perm="borders">
+                        <i class="fas fa-door-open"></i> <span class="sidebar-text">Borders</span>
+                    </a>
+                    <a href="#" onclick="showSection('capacity'); return false;" class="sidebar-item" id="nav-capacity" data-perm="capacity">
+                        <i class="fas fa-users"></i> <span class="sidebar-text">Seat Capacity</span>
+                    </a>
+                    <a href="#" onclick="showSection('tax'); return false;" class="sidebar-item" id="nav-tax" data-perm="tax_rates">
+                        <i class="fas fa-indian-rupee-sign"></i> <span class="sidebar-text">Pricing Engine</span>
+                    </a>
+                </div>
+
+                <div id="nav-group-settings" class="px-6 mb-6">
+                    <p class="sidebar-section-label text-[10px] font-black text-slate-600 uppercase tracking-widest mb-3">
+                        Settings</p>
+                    <a href="#" onclick="showSection('notification-settings'); return false;" class="sidebar-item" id="nav-notification-settings" data-perm="notifications">
+                        <i class="fas fa-bell"></i> <span class="sidebar-text">Notifications</span>
+                    </a>
+                    <a href="#" onclick="showSection('app-settings'); return false;" class="sidebar-item" id="nav-app-settings" data-perm="app_settings">
+                        <i class="fas fa-sliders"></i> <span class="sidebar-text">App Config</span>
+                    </a>
+                </div>
+
+                <div id="nav-group-security" class="px-6 mb-6 hidden">
+                    <p class="sidebar-section-label text-[10px] font-black text-slate-600 uppercase tracking-widest mb-3">
+                        Security & Team</p>
+                    <a href="#" onclick="showSection('employees'); return false;" class="sidebar-item" id="nav-employees" data-admin-only="true">
+                        <i class="fas fa-user-shield"></i> <span class="sidebar-text">Employees & Access</span>
+                    </a>
+                    <a href="#" onclick="showSection('audit-logs'); return false;" class="sidebar-item" id="nav-audit-logs" data-admin-only="true">
+                        <i class="fas fa-clock-rotate-left"></i> <span class="sidebar-text">Audit Logs</span>
+                    </a>
+                </div>
+            </nav>
+
+            <div class="p-5 bg-[#1e293b]/60 border-t border-slate-800 space-y-3">
+                <div class="flex items-center space-x-3 overflow-hidden">
+                    <div id="sidebar-user-avatar"
+                        class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex-shrink-0 flex items-center justify-center text-white font-black">
+                        A</div>
+                    <div class="flex-1 sidebar-text min-w-0">
+                        <p id="sidebar-user-name" class="text-sm font-bold text-white truncate">Administrator</p>
+                        <p id="sidebar-user-role" class="text-[10px] text-emerald-400 font-black uppercase tracking-tighter">Super Admin</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 sidebar-text">
+                    <button id="btn-change-own-pw" onclick="openChangeOwnPasswordModal()"
+                        class="hidden flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-black uppercase tracking-wider transition-all">
+                        <i class="fas fa-key mr-1"></i> Password
+                    </button>
+                    <button onclick="logoutAdmin()"
+                        class="flex-1 py-2 px-3 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-[10px] font-black uppercase tracking-wider transition-all">
+                        <i class="fas fa-right-from-bracket mr-1"></i> Logout
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col h-full bg-[#f8fafc] overflow-hidden">
+            <header class="h-20 bg-white border-b border-slate-200 flex items-center justify-between px-10 z-20">
+                <div>
+                    <h2 id="section-title" class="text-2xl font-black text-slate-800 tracking-tight">Dashboard</h2>
+                    <p id="section-desc" class="text-xs text-slate-500 font-bold italic">Overview of operations</p>
+                </div>
+
+                <div class="flex items-center space-x-3">
+                    <span id="access-mode-badge"
+                        class="hidden px-3.5 py-1.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-black uppercase tracking-widest">
+                        <i class="fas fa-eye mr-1"></i> Read-Only Mode
+                    </span>
+                    <div id="live-indicator"
+                        class="flex items-center px-4 py-2 bg-emerald-50 text-emerald-600 rounded-full border border-emerald-100">
+                        <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse mr-2"></span>
+                        <span class="text-[10px] font-black uppercase tracking-widest">Protected Session</span>
+                    </div>
+                    <button onclick="refreshData()"
+                        class="w-10 h-10 bg-white border border-slate-200 rounded-xl flex items-center justify-center hover:bg-slate-50 text-slate-600 transition-all shadow-sm">
+                        <i class="fas fa-rotate"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div class="flex-1 overflow-auto p-10" id="content-area"></div>
+        </main>
+    </div>
 
     <!-- Modals -->
     <div id="modal-container"
         class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div id="modal-content"
-            class="bg-white rounded-3xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto transform transition-all relative">
-            <!-- Modal Close Button -->
+            class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto transform transition-all relative">
             <button onclick="closeModal()"
                 class="absolute top-6 right-6 w-10 h-10 bg-slate-50 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-all z-10">
                 <i class="fas fa-times"></i>
@@ -340,7 +477,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=22.0"></script>
+    <script src="login.js?v=23.0"></script>
 </body>
 
 </html>

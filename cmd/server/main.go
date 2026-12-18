@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/mps/car-tax-backend/internal/config"
 	"github.com/mps/car-tax-backend/internal/database"
 	"github.com/mps/car-tax-backend/internal/handler"
+	"github.com/mps/car-tax-backend/internal/middleware"
 	"github.com/mps/car-tax-backend/internal/models"
 	"github.com/mps/car-tax-backend/internal/repository"
 	"github.com/mps/car-tax-backend/internal/routes"
@@ -40,6 +42,8 @@ func main() {
 		&models.DriverDetail{},
 		&models.InsuranceRequest{},
 		&models.NotificationPreset{},
+		&models.AdminUser{},
+		&models.AdminAuditLog{},
 	)
 
 	if err != nil {
@@ -48,8 +52,11 @@ func main() {
 
 	log.Println("✅ Database Migration Completed")
 
-	// Seed Data
+	// Seed Master Data
 	database.SeedData(database.DB)
+
+	// Seed / Sync Super Admin from Oracle .env (never hardcoded!)
+	database.SeedOrSyncSuperAdmin(database.DB, cfg)
 
 	// =========================
 	// APP CONFIG MODULE
@@ -70,6 +77,14 @@ func main() {
 
 	driverHandler := handler.NewDriverHandler(driverRepository)
 	insuranceHandler := handler.NewInsuranceHandler(insuranceRepository)
+
+	// =========================
+	// ADMIN AUTH & RBAC MODULE
+	// =========================
+
+	authMW := middleware.NewAuthMiddleware(database.DB, cfg.JWTSecret)
+	authHandler := adminHandler.NewAuthHandler(database.DB, cfg.JWTSecret, cfg.DataEncryptionKey)
+	employeeHandler := adminHandler.NewEmployeeHandler(database.DB, cfg.DataEncryptionKey)
 
 	// =========================
 	// ADMIN STATE MODULE
@@ -118,7 +133,7 @@ func main() {
 
 	router := gin.Default()
 
-	// Disable caching for admin panel assets
+	// Disable caching globally for dynamic responses
 	router.Use(func(c *gin.Context) {
 		c.Header("Cache-Control", "no-cache, no-store, must-revalidate")
 		c.Header("Pragma", "no-cache")
@@ -126,15 +141,33 @@ func main() {
 		c.Next()
 	})
 
-	// Admin HTML Panel
+	// Secret Admin Console Path (configured via ADMIN_PATH env var on Oracle!)
+	// Public /admin is intentionally NOT registered so it returns 404 Not Found.
+	adminUI := router.Group(cfg.AdminPath)
+	adminUI.Use(middleware.SecurityHeaders())
+	{
+		adminUI.GET("", func(c *gin.Context) {
+			c.Redirect(http.StatusFound, cfg.AdminPath+"/")
+		})
+		adminUI.GET("/", func(c *gin.Context) {
+			c.File("./web/admin/index.html")
+		})
+		adminUI.GET("/index.html", func(c *gin.Context) {
+			c.File("./web/admin/index.html")
+		})
+		adminUI.GET("/login.js", func(c *gin.Context) {
+			c.File("./web/admin/login.js")
+		})
+		adminUI.GET("/style.css", func(c *gin.Context) {
+			c.File("./web/admin/style.css")
+		})
+		// Dashboard JS is served ONLY after valid authenticated session cookie!
+		adminUI.GET("/app.js", authMW.RequireAuth(), func(c *gin.Context) {
+			c.File("./web/admin/app.js")
+		})
+	}
 
-	router.Static(
-		"/admin",
-		"./web/admin",
-	)
-
-	// App Routes
-
+	// Mobile App Routes (unchanged)
 	routes.AppRoutes(
 		router,
 		appConfigHandler,
@@ -142,11 +175,13 @@ func main() {
 		insuranceHandler,
 	)
 
-	// Admin API Routes
-
+	// Protected Admin API Routes
 	admin.RegisterAdminRoutes(
 		router,
 		database.DB,
+		authMW,
+		authHandler,
+		employeeHandler,
 		stateHandler,
 		appSettingHandler,
 		borderHandler,
@@ -188,8 +223,13 @@ func main() {
 		})
 	})
 
+	// Never leak route existence on unknown paths
+	router.NoRoute(func(c *gin.Context) {
+		c.String(http.StatusNotFound, "404 page not found")
+	})
+
 	log.Printf(
-		"Server started on :%s",
+		"Server started on :%s (admin console mounted on secret path)",
 		cfg.AppPort,
 	)
 

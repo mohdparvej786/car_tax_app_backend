@@ -3,6 +3,7 @@ const contentArea = document.getElementById('content-area');
 const sectionTitle = document.getElementById('section-title');
 const sectionDesc = document.getElementById('section-desc');
 
+let currentUser = null;
 let currentSection = 'dashboard';
 let dateFilter = 'today';
 let sortMode = 'queue';
@@ -10,18 +11,179 @@ let driverRequestsCache = [];
 let insuranceRequestsCache = [];
 let statesCache = [];
 let notificationPresets = [];
+let employeesCache = [];
 let refreshInterval = null;
 
-document.addEventListener('DOMContentLoaded', () => {
-    console.log('Console Active');
-    showSection('dashboard');
+const SECTION_TO_PERM = {
+    'dashboard': 'dashboard',
+    'driver-requests': 'driver_requests',
+    'insurance-requests': 'insurance_requests',
+    'states': 'states',
+    'borders': 'borders',
+    'capacity': 'capacity',
+    'tax': 'tax_rates',
+    'notification-settings': 'notifications',
+    'app-settings': 'app_settings'
+};
+
+const ALL_SECTIONS_ORDER = [
+    'dashboard',
+    'driver-requests',
+    'insurance-requests',
+    'states',
+    'borders',
+    'capacity',
+    'tax',
+    'notification-settings',
+    'app-settings'
+];
+
+// Intercept 401/403 globally for admin API calls
+const _origFetch = window.fetch.bind(window);
+window.fetch = async function(input, init) {
+    const res = await _origFetch(input, { credentials: 'same-origin', ...(init || {}) });
+    const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
+    if (urlStr.startsWith('/api/v1/admin/') && !urlStr.startsWith('/api/v1/admin/auth/')) {
+        if (res.status === 401 && typeof window.authCancelToLogin === 'function') {
+            if (refreshInterval) clearInterval(refreshInterval);
+            window.authCancelToLogin();
+        } else if (res.status === 403) {
+            try { showToast('ACCESS DENIED', 'You do not have permission for this action.', 'error'); } catch (_) {}
+        }
+    }
+    return res;
+};
+
+function isAdmin() {
+    return currentUser && currentUser.role === 'ADMIN';
+}
+
+function canView(permKey) {
+    if (!currentUser) return false;
+    if (isAdmin()) return true;
+    const lvl = (currentUser.permissions || {})[permKey] || 'none';
+    return lvl === 'view' || lvl === 'full';
+}
+
+function canEdit(permKey) {
+    if (!currentUser) return false;
+    if (isAdmin()) return true;
+    return ((currentUser.permissions || {})[permKey] || 'none') === 'full';
+}
+
+function escapeHtml(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function applySidebarPermissions() {
+    document.querySelectorAll('.sidebar-item[data-perm]').forEach(el => {
+        const perm = el.getAttribute('data-perm');
+        el.classList.toggle('hidden', !canView(perm));
+    });
+
+    ['nav-group-ops', 'nav-group-master', 'nav-group-settings'].forEach(groupId => {
+        const group = document.getElementById(groupId);
+        if (!group) return;
+        const anyVisible = Array.from(group.querySelectorAll('.sidebar-item')).some(el => !el.classList.contains('hidden'));
+        group.classList.toggle('hidden', !anyVisible);
+    });
+
+    const secGroup = document.getElementById('nav-group-security');
+    if (secGroup) secGroup.classList.toggle('hidden', !isAdmin());
+
+    const avatar = document.getElementById('sidebar-user-avatar');
+    const nameEl = document.getElementById('sidebar-user-name');
+    const roleEl = document.getElementById('sidebar-user-role');
+    const changePwBtn = document.getElementById('btn-change-own-pw');
+
+    const fullName = currentUser?.fullName || 'User';
+    if (avatar) avatar.innerText = fullName.charAt(0).toUpperCase();
+    if (nameEl) nameEl.innerText = fullName;
+    if (roleEl) {
+        roleEl.innerText = isAdmin() ? 'Super Admin • Full Access' : 'Employee • Managed Access';
+        roleEl.className = isAdmin()
+            ? 'text-[10px] text-emerald-400 font-black uppercase tracking-tighter'
+            : 'text-[10px] text-amber-400 font-black uppercase tracking-tighter';
+    }
+    if (changePwBtn) changePwBtn.classList.toggle('hidden', isAdmin());
+}
+
+function enforceReadOnlyUI(section) {
+    const permKey = SECTION_TO_PERM[section];
+    const readOnlyBadge = document.getElementById('access-mode-badge');
+    const readOnly = permKey && section !== 'dashboard' && !canEdit(permKey);
+    if (readOnlyBadge) readOnlyBadge.classList.toggle('hidden', !readOnly);
+
+    if (!readOnly) return;
+
+    // Hide mutating controls visually (backend middleware strictly enforces 403 regardless!)
+    const selectors = [
+        'button[onclick*="delete"]',
+        'button[onclick*="Delete"]',
+        'button[onclick*="openUploadModal"]',
+        'button[onclick*="openNotificationModal"]',
+        'button[onclick*="openAdd"]',
+        'button[onclick*="openEdit"]',
+        'button[onclick*="save"]',
+        'button[onclick*="submit"]',
+        'button[onclick*="update"]',
+        'button[onclick*="sendBroadcast"]',
+        'button[onclick*="uploadFirebase"]'
+    ];
+    contentArea.querySelectorAll(selectors.join(',')).forEach(btn => {
+        btn.style.display = 'none';
+    });
+    contentArea.querySelectorAll('input, select, textarea').forEach(inp => {
+        if (['searchVehicle', 'searchIns', 'stateSelect', 'taxStateSelect', 'taxCapSelect'].includes(inp.id)) return;
+        inp.disabled = true;
+        inp.classList.add('opacity-70', 'cursor-not-allowed');
+    });
+}
+
+window.initAdminConsole = function(user) {
+    currentUser = user;
+    applySidebarPermissions();
+
+    const firstAllowed = ALL_SECTIONS_ORDER.find(s => canView(SECTION_TO_PERM[s])) || (isAdmin() ? 'employees' : null);
+    if (!firstAllowed) {
+        sectionTitle.innerText = 'Access Locked';
+        sectionDesc.innerText = 'No sections assigned to your account';
+        contentArea.innerHTML = `
+            <div class="max-w-lg mx-auto mt-20 card p-10 text-center border-t-4 border-amber-500">
+                <div class="w-16 h-16 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-lock text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-black text-slate-800 mb-2">All Sections Are Locked</h3>
+                <p class="text-xs font-bold text-slate-500 mb-6">Your account is active, but the Administrator has not granted view permissions to any section yet. Please contact Parvej Group Admin.</p>
+                <button onclick="logoutAdmin()" class="px-6 py-3 rounded-2xl bg-slate-900 text-white text-xs font-black uppercase tracking-widest hover:bg-rose-600 transition-all">Logout</button>
+            </div>
+        `;
+        return;
+    }
+
+    showSection(firstAllowed);
     startAutoRefresh();
-});
+};
 
 // --- Core Navigation & UI ---
 
 async function showSection(section) {
-    console.log('Switching to section:', section);
+    if ((section === 'employees' || section === 'audit-logs') && !isAdmin()) {
+        showToast('ACCESS DENIED', 'Admin access required.', 'error');
+        return;
+    }
+    const permKey = SECTION_TO_PERM[section];
+    if (permKey && !canView(permKey)) {
+        showToast('LOCKED', 'Administrator has locked this section.', 'error');
+        return;
+    }
+
     currentSection = section;
     document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
     const activeNav = document.getElementById(`nav-${section}`);
@@ -36,7 +198,9 @@ async function showSection(section) {
         'capacity': { title: 'Seat Capacity', desc: 'Vehicle seating configurations' },
         'tax': { title: 'Pricing Engine', desc: 'Configure tax rules per state/capacity' },
         'notification-settings': { title: 'Notifications', desc: 'Manage message and image presets' },
-        'app-settings': { title: 'System Config', desc: 'Global application environment' }
+        'app-settings': { title: 'System Config', desc: 'Global application environment' },
+        'employees': { title: 'Employees & Access', desc: 'Manage staff accounts, Aadhaar & section permissions' },
+        'audit-logs': { title: 'Audit Logs', desc: 'Security trail of logins and admin actions' }
     };
 
     sectionTitle.innerText = meta[section]?.title || 'Admin';
@@ -55,7 +219,10 @@ async function showSection(section) {
             case 'tax': await renderTaxRates(); break;
             case 'notification-settings': await renderNotificationSettings(); break;
             case 'app-settings': await renderAppSettings(); break;
+            case 'employees': await renderEmployees(); break;
+            case 'audit-logs': await renderAuditLogs(); break;
         }
+        enforceReadOnlyUI(section);
     } catch (error) {
         console.error('Error:', error);
         showToast('System Error', error.message, 'error');
@@ -546,13 +713,17 @@ function renderDriverRows(data) {
             <td class="p-4 text-center"><span class="status-pill ${getStatusStyle(status)}">${status}</span></td>
             <td class="p-4 text-right">
                 <div class="flex justify-end space-x-1">
-                    <button onclick="openNotificationModal('${vNo}')" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all shadow-sm"><i class="fas fa-paper-plane text-[10px]"></i></button>
-                    <button onclick="openUploadModal(${r.id}, 'tax')" class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-emerald-600 hover:text-white transition-all ${r.hasPdf ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : ''}"><i class="fas fa-file-arrow-up text-[11px]"></i></button>
+                    ${canEdit('driver_requests') ? `
+                        <button onclick="openNotificationModal('${vNo}')" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all shadow-sm"><i class="fas fa-paper-plane text-[10px]"></i></button>
+                        <button onclick="openUploadModal(${r.id}, 'tax')" class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-emerald-600 hover:text-white transition-all ${r.hasPdf ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : ''}"><i class="fas fa-file-arrow-up text-[11px]"></i></button>
+                    ` : ''}
                     ${r.hasPdf ? `
                         <button onclick="downloadPDF(${r.id}, 'tax')" class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100 hover:bg-indigo-600 hover:text-white transition-all"><i class="fas fa-download text-[11px]"></i></button>
                         <button onclick="copyPDFLink(${r.id}, 'tax')" class="w-8 h-8 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center border border-pink-100 hover:bg-pink-600 hover:text-white transition-all"><i class="fas fa-link text-[11px]"></i></button>
                     ` : ''}
-                    <button onclick="deleteDriverRequest(${r.id})" class="w-8 h-8 rounded-xl bg-slate-100 text-rose-500 flex items-center justify-center hover:bg-rose-600 hover:text-white transition-all border border-rose-50"><i class="fas fa-trash-can text-[11px]"></i></button>
+                    ${canEdit('driver_requests') ? `
+                        <button onclick="deleteDriverRequest(${r.id})" class="w-8 h-8 rounded-xl bg-slate-100 text-rose-500 flex items-center justify-center hover:bg-rose-600 hover:text-white transition-all border border-rose-50"><i class="fas fa-trash-can text-[11px]"></i></button>
+                    ` : ''}
                 </div>
             </td>
         </tr>
@@ -677,12 +848,16 @@ function renderInsRows(data) {
             <td class="p-6 text-center"><span class="status-pill ${getStatusStyle(st)}">${st}</span></td>
             <td class="p-6 text-right">
                 <div class="flex justify-end space-x-1">
-                    <button onclick="openNotificationModal('${vNo}')" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all shadow-sm"><i class="fas fa-paper-plane text-[10px]"></i></button>
-                    <button onclick="openUploadModal(${r.id}, 'ins')" class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center hover:bg-emerald-600 hover:text-white transition-all ${r.hasPdf ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : ''}"><i class="fas fa-file-upload text-[11px]"></i></button>
+                    ${canEdit('insurance_requests') ? `
+                        <button onclick="openNotificationModal('${vNo}')" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all shadow-sm"><i class="fas fa-paper-plane text-[10px]"></i></button>
+                        <button onclick="openUploadModal(${r.id}, 'ins')" class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center hover:bg-emerald-600 hover:text-white transition-all ${r.hasPdf ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : ''}"><i class="fas fa-file-upload text-[11px]"></i></button>
+                    ` : ''}
                     ${r.hasPdf ? `
                         <button onclick="downloadPDF(${r.id}, 'ins')" class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100 hover:bg-indigo-600 hover:text-white transition-all"><i class="fas fa-download text-[11px]"></i></button>
                     ` : ''}
-                    <button onclick="deleteInsuranceRequest(${r.id})" class="w-8 h-8 rounded-xl bg-slate-100 text-rose-500 flex items-center justify-center hover:bg-rose-600 hover:text-white transition-all border border-rose-50"><i class="fas fa-trash text-[11px]"></i></button>
+                    ${canEdit('insurance_requests') ? `
+                        <button onclick="deleteInsuranceRequest(${r.id})" class="w-8 h-8 rounded-xl bg-slate-100 text-rose-500 flex items-center justify-center hover:bg-rose-600 hover:text-white transition-all border border-rose-50"><i class="fas fa-trash text-[11px]"></i></button>
+                    ` : ''}
                 </div>
             </td>
         </tr>
@@ -1511,4 +1686,446 @@ async function uploadFirebaseJSON() {
     } catch (e) {
         showToast('ERROR', e.message, 'error');
     }
+}
+
+// ======================================================
+// SECURITY, LOGOUT, CHANGE PASSWORD, EMPLOYEES & AUDIT
+// ======================================================
+
+async function logoutAdmin() {
+    if (refreshInterval) clearInterval(refreshInterval);
+    try {
+        await fetch(`${API_BASE}/auth/logout`, { method: 'POST' });
+    } catch (_) {}
+    currentUser = null;
+    if (typeof window.authCancelToLogin === 'function') {
+        window.authCancelToLogin();
+    } else {
+        window.location.reload();
+    }
+}
+
+function openChangeOwnPasswordModal() {
+    showModal(`
+        <div class="p-10">
+            <h3 class="text-xl font-black mb-6 border-b pb-4 uppercase tracking-tighter text-slate-800">Change My Password</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Current Password</label>
+                    <input id="ownCurPw" type="password" class="w-full px-5 py-3 bg-slate-50 border rounded-2xl font-bold text-xs">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase block mb-1">New Password (min 8 chars)</label>
+                    <input id="ownNewPw" type="password" class="w-full px-5 py-3 bg-slate-50 border rounded-2xl font-bold text-xs">
+                </div>
+                <div class="flex justify-end pt-3">
+                    <button onclick="submitOwnPasswordChange()" class="bg-blue-600 text-white px-8 py-3.5 rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg">Update Password</button>
+                </div>
+            </div>
+        </div>
+    `);
+}
+
+async function submitOwnPasswordChange() {
+    const currentPassword = document.getElementById('ownCurPw').value;
+    const newPassword = document.getElementById('ownNewPw').value;
+    if (newPassword.length < 8) {
+        showToast('ERROR', 'New password must be at least 8 characters.', 'error');
+        return;
+    }
+    const res = await fetch(`${API_BASE}/auth/change-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword })
+    });
+    const data = await res.json();
+    if (res.ok) {
+        closeModal();
+        showToast('UPDATED', 'Password changed successfully!', 'success');
+    } else {
+        showToast('FAILED', data.error || 'Could not change password.', 'error');
+    }
+}
+
+const PERMISSION_META = [
+    { key: 'dashboard', label: 'Dashboard', viewOnly: true },
+    { key: 'driver_requests', label: 'Tax Requests', viewOnly: false },
+    { key: 'insurance_requests', label: 'Insurance Req', viewOnly: false },
+    { key: 'states', label: 'States Master', viewOnly: false },
+    { key: 'borders', label: 'Borders', viewOnly: false },
+    { key: 'capacity', label: 'Seat Capacity', viewOnly: false },
+    { key: 'tax_rates', label: 'Pricing Engine', viewOnly: false },
+    { key: 'notifications', label: 'Notifications', viewOnly: false },
+    { key: 'app_settings', label: 'App Config', viewOnly: false }
+];
+
+function summarizePermissions(perms) {
+    if (!perms) return '<span class="text-slate-400 text-[10px] font-bold">All Locked</span>';
+    const badges = [];
+    for (const m of PERMISSION_META) {
+        const lvl = perms[m.key] || 'none';
+        if (lvl === 'full') {
+            badges.push(`<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-black">${escapeHtml(m.label)}: FULL</span>`);
+        } else if (lvl === 'view') {
+            badges.push(`<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-black">${escapeHtml(m.label)}: VIEW</span>`);
+        }
+    }
+    return badges.length ? badges.join(' ') : '<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-500 text-[9px] font-black">ALL LOCKED</span>';
+}
+
+async function renderEmployees() {
+    const res = await fetch(`${API_BASE}/employees`);
+    employeesCache = (await res.json()) || [];
+
+    const activeCount = employeesCache.filter(e => e.isActive).length;
+    const blockedCount = employeesCache.length - activeCount;
+    const twoFaCount = employeesCache.filter(e => e.totpEnabled).length;
+
+    contentArea.innerHTML = `
+        <div class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="card p-5 border-b-4 border-blue-600">
+                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total Employees</p>
+                    <p class="text-2xl font-black text-slate-800 mt-1">${employeesCache.length}</p>
+                </div>
+                <div class="card p-5 border-b-4 border-emerald-500">
+                    <p class="text-[9px] font-black text-emerald-600 uppercase tracking-widest">Active Accounts</p>
+                    <p class="text-2xl font-black text-emerald-700 mt-1">${activeCount}</p>
+                </div>
+                <div class="card p-5 border-b-4 border-rose-500">
+                    <p class="text-[9px] font-black text-rose-600 uppercase tracking-widest">Blocked Accounts</p>
+                    <p class="text-2xl font-black text-rose-700 mt-1">${blockedCount}</p>
+                </div>
+                <div class="card p-5 border-b-4 border-indigo-500">
+                    <p class="text-[9px] font-black text-indigo-600 uppercase tracking-widest">2FA Enrolled</p>
+                    <p class="text-2xl font-black text-indigo-700 mt-1">${twoFaCount}</p>
+                </div>
+            </div>
+
+            <div class="card p-6 flex flex-wrap justify-between items-center gap-4 border-l-4 border-blue-600">
+                <div>
+                    <h3 class="font-black text-slate-800 uppercase text-xs tracking-wider">Team & Granular Access Control</h3>
+                    <p class="text-[11px] font-bold text-slate-400 mt-0.5">New employees start with <b>ALL sections locked</b>. Grant View-Only or Full access per section.</p>
+                </div>
+                <button onclick="openEmployeeModal(0)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg transition-all">
+                    <i class="fas fa-user-plus mr-2"></i> Add Employee
+                </button>
+            </div>
+
+            <div class="card overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[950px]">
+                    <thead class="bg-slate-50 border-b text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                        <tr>
+                            <th class="p-4">Employee</th>
+                            <th class="p-4">Mobile / Email</th>
+                            <th class="p-4">Aadhaar</th>
+                            <th class="p-4">Permissions</th>
+                            <th class="p-4 text-center">Status / 2FA</th>
+                            <th class="p-4 text-center">Last Login</th>
+                            <th class="p-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-xs font-bold text-slate-600">
+                        ${employeesCache.length === 0 ? `
+                            <tr><td colspan="7" class="p-12 text-center text-slate-400 font-bold">No employees added yet. Click "Add Employee" to create a staff account.</td></tr>
+                        ` : employeesCache.map(emp => {
+                            const lastLogin = emp.lastLoginAt ? formatDateTime(emp.lastLoginAt) : null;
+                            return `
+                            <tr class="hover:bg-blue-50/20">
+                                <td class="p-4">
+                                    <p class="font-black text-slate-800">${escapeHtml(emp.fullName)}</p>
+                                    <p class="text-[10px] text-slate-400">Age: ${emp.age} • ${escapeHtml(emp.address || 'No address')}</p>
+                                </td>
+                                <td class="p-4">
+                                    <p class="text-slate-800 font-black"><i class="fas fa-phone text-blue-500 mr-1 text-[10px]"></i> ${escapeHtml(emp.mobile)}</p>
+                                    <p class="text-[10px] text-slate-400">${escapeHtml(emp.email || '—')}</p>
+                                </td>
+                                <td class="p-4">
+                                    <div class="flex items-center space-x-2">
+                                        <span id="aadhaar-val-${emp.id}" class="font-mono text-[11px] bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">${escapeHtml(emp.aadhaarMasked || '—')}</span>
+                                        <button onclick="revealEmployeeAadhaar(${emp.id})" title="Reveal full Aadhaar (Audit Logged)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-500 flex items-center justify-center transition-all">
+                                            <i class="fas fa-eye text-[10px]"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                                <td class="p-4 max-w-xs">
+                                    <div class="flex flex-wrap gap-1">${summarizePermissions(emp.permissions)}</div>
+                                </td>
+                                <td class="p-4 text-center">
+                                    <div class="flex flex-col items-center gap-1">
+                                        <span class="status-pill ${emp.isActive ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-rose-100 text-rose-700 border border-rose-200'}">${emp.isActive ? 'ACTIVE' : 'BLOCKED'}</span>
+                                        <span class="text-[9px] font-black ${emp.totpEnabled ? 'text-indigo-600' : (emp.require2fa ? 'text-amber-600' : 'text-slate-400')}">
+                                            ${emp.totpEnabled ? '2FA ON' : (emp.require2fa ? '2FA PENDING' : '2FA OFF')}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="p-4 text-center">
+                                    ${lastLogin ? `<p class="text-[11px] text-slate-700 font-black">${lastLogin.date}</p><p class="text-[9px] text-slate-400">${lastLogin.time} • ${escapeHtml(emp.lastLoginIp || '')}</p>` : '<span class="text-slate-400 text-[10px]">Never</span>'}
+                                </td>
+                                <td class="p-4 text-right">
+                                    <div class="flex justify-end space-x-1">
+                                        <button onclick="openEmployeeModal(${emp.id})" title="Edit / Permissions" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center transition-all"><i class="fas fa-pen text-[10px]"></i></button>
+                                        <button onclick="toggleEmployeeActive(${emp.id}, ${!emp.isActive})" title="${emp.isActive ? 'Block & Logout' : 'Unblock'}" class="w-8 h-8 rounded-xl ${emp.isActive ? 'bg-amber-50 text-amber-600 hover:bg-amber-500' : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-500'} hover:text-white flex items-center justify-center transition-all"><i class="fas ${emp.isActive ? 'fa-ban' : 'fa-check'} text-[10px]"></i></button>
+                                        ${emp.totpEnabled ? `<button onclick="resetEmployee2FA(${emp.id})" title="Reset 2FA" class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white flex items-center justify-center transition-all"><i class="fas fa-mobile-screen text-[10px]"></i></button>` : ''}
+                                        <button onclick="deleteEmployee(${emp.id})" title="Delete Employee" class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white flex items-center justify-center transition-all"><i class="fas fa-trash text-[10px]"></i></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `; }).join('')}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    `;
+}
+
+function openEmployeeModal(id) {
+    const emp = id ? employeesCache.find(e => e.id === id) : null;
+    const perms = emp?.permissions || {};
+    const permRows = PERMISSION_META.map(m => {
+        const cur = perms[m.key] || 'none';
+        return `
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="text-xs font-black text-slate-700">${escapeHtml(m.label)}</span>
+                <select id="perm-${m.key}" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-800">
+                    <option value="none" ${cur === 'none' ? 'selected' : ''}>🔒 LOCKED (No Access)</option>
+                    <option value="view" ${cur === 'view' ? 'selected' : ''}>👁 VIEW ONLY (Read Only)</option>
+                    ${m.viewOnly ? '' : `<option value="full" ${cur === 'full' ? 'selected' : ''}>✅ FULL ACCESS (Edit/Delete/Upload)</option>`}
+                </select>
+            </div>
+        `;
+    }).join('');
+
+    showModal(`
+        <div class="p-8">
+            <h3 class="text-xl font-black mb-6 border-b pb-4 uppercase tracking-tighter text-slate-800">${emp ? `Edit Employee: ${escapeHtml(emp.fullName)}` : 'Add New Employee'}</h3>
+            <div class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Full Name *</label>
+                        <input id="empName" type="text" value="${escapeHtml(emp?.fullName || '')}" placeholder="e.g. Rahul Sharma" class="w-full px-4 py-3 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Age (18-100) *</label>
+                        <input id="empAge" type="number" min="18" max="100" value="${emp?.age || 25}" class="w-full px-4 py-3 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Mobile Number (Login ID, 10 digits) *</label>
+                        <input id="empMobile" type="text" maxlength="10" value="${escapeHtml(emp?.mobile || '')}" placeholder="9876543210" class="w-full px-4 py-3 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Email ID</label>
+                        <input id="empEmail" type="email" value="${escapeHtml(emp?.email || '')}" placeholder="employee@parvejgroup.com" class="w-full px-4 py-3 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Address</label>
+                        <input id="empAddress" type="text" value="${escapeHtml(emp?.address || '')}" placeholder="Full residential address" class="w-full px-4 py-3 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Aadhaar Number (12 digits) ${emp ? '(leave blank to keep)' : '*'}</label>
+                        <input id="empAadhaar" type="text" maxlength="14" value="" placeholder="${emp ? escapeHtml(emp.aadhaarMasked || 'XXXX-XXXX-XXXX') : '123456789012'}" class="w-full px-4 py-3 bg-slate-50 border rounded-2xl font-mono font-bold text-xs">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Password (min 8 chars) ${emp ? '(leave blank to keep)' : '*'}</label>
+                        <input id="empPassword" type="password" placeholder="••••••••" class="w-full px-4 py-3 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-6 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                    <label class="flex items-center space-x-2 text-xs font-black text-slate-700 cursor-pointer">
+                        <input id="empActive" type="checkbox" ${!emp || emp.isActive ? 'checked' : ''} class="w-4 h-4 accent-emerald-600">
+                        <span>Account Active</span>
+                    </label>
+                    <label class="flex items-center space-x-2 text-xs font-black text-slate-700 cursor-pointer">
+                        <input id="empRequire2FA" type="checkbox" ${emp?.require2fa ? 'checked' : ''} class="w-4 h-4 accent-indigo-600">
+                        <span>Require Google Authenticator 2FA</span>
+                    </label>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Section Permissions (Default: All Locked)</p>
+                        <div class="space-x-2">
+                            <button type="button" onclick="setAllEmpPerms('none')" class="text-[10px] font-black text-slate-500 hover:text-rose-600">Lock All</button>
+                            <button type="button" onclick="setAllEmpPerms('view')" class="text-[10px] font-black text-amber-600 hover:text-amber-800">All View-Only</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 gap-2">${permRows}</div>
+                </div>
+
+                <div class="flex justify-end pt-4">
+                    <button onclick="saveEmployee(${id || 0})" class="bg-blue-600 hover:bg-blue-700 text-white px-10 py-3.5 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl">
+                        <i class="fas fa-save mr-2"></i> ${emp ? 'Save Changes' : 'Create Employee'}
+                    </button>
+                </div>
+            </div>
+        </div>
+    `);
+}
+
+function setAllEmpPerms(level) {
+    PERMISSION_META.forEach(m => {
+        const el = document.getElementById(`perm-${m.key}`);
+        if (el) el.value = level;
+    });
+}
+
+async function saveEmployee(id) {
+    const permissions = {};
+    PERMISSION_META.forEach(m => {
+        permissions[m.key] = document.getElementById(`perm-${m.key}`)?.value || 'none';
+    });
+
+    const payload = {
+        fullName: document.getElementById('empName').value.trim(),
+        age: parseInt(document.getElementById('empAge').value, 10) || 0,
+        mobile: document.getElementById('empMobile').value.trim(),
+        email: document.getElementById('empEmail').value.trim(),
+        address: document.getElementById('empAddress').value.trim(),
+        isActive: document.getElementById('empActive').checked,
+        require2fa: document.getElementById('empRequire2FA').checked,
+        permissions
+    };
+    const aadhaar = document.getElementById('empAadhaar').value.trim();
+    const password = document.getElementById('empPassword').value;
+    if (!id || aadhaar) payload.aadhaarNumber = aadhaar;
+    if (!id || password) payload.password = password;
+
+    const url = id ? `${API_BASE}/employees/${id}` : `${API_BASE}/employees`;
+    const method = id ? 'PUT' : 'POST';
+    const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (res.ok) {
+        closeModal();
+        showToast('SUCCESS', id ? 'Employee updated & permissions synced!' : 'Employee account created!', 'success');
+        renderEmployees();
+    } else {
+        showToast('ERROR', data.error || 'Could not save employee.', 'error');
+    }
+}
+
+async function revealEmployeeAadhaar(id) {
+    const res = await fetch(`${API_BASE}/employees/${id}/aadhaar`);
+    const data = await res.json();
+    if (res.ok && data.aadhaarNumber) {
+        const el = document.getElementById(`aadhaar-val-${id}`);
+        if (el) el.innerText = data.aadhaarNumber.replace(/(\d{4})(\d{4})(\d{4})/, '$1-$2-$3');
+        showToast('AUDIT LOGGED', 'Aadhaar reveal recorded in Audit Logs.', 'info');
+    } else {
+        showToast('ERROR', data.error || 'Unable to reveal Aadhaar.', 'error');
+    }
+}
+
+async function toggleEmployeeActive(id, newActive) {
+    const action = newActive ? 'unblock' : 'block & immediately log out';
+    if (!confirm(`Are you sure you want to ${action} this employee?`)) return;
+    const res = await fetch(`${API_BASE}/employees/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: newActive })
+    });
+    if (res.ok) {
+        showToast('UPDATED', newActive ? 'Employee activated.' : 'Employee blocked & kicked out.', 'success');
+        renderEmployees();
+    }
+}
+
+async function resetEmployee2FA(id) {
+    if (!confirm('Reset this employee\'s Google Authenticator 2FA and revoke their sessions?')) return;
+    const res = await fetch(`${API_BASE}/employees/${id}/reset-2fa`, { method: 'POST' });
+    if (res.ok) {
+        showToast('RESET', 'Employee 2FA cleared.', 'success');
+        renderEmployees();
+    }
+}
+
+async function deleteEmployee(id) {
+    if (!confirm('Permanently delete this employee account?')) return;
+    const res = await fetch(`${API_BASE}/employees/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+        showToast('DELETED', 'Employee removed.', 'success');
+        renderEmployees();
+    }
+}
+
+async function renderAuditLogs() {
+    contentArea.innerHTML = `
+        <div class="space-y-6">
+            <div class="card p-5 flex flex-wrap gap-3 items-center justify-between border-l-4 border-indigo-600">
+                <div class="flex flex-wrap gap-2 items-center">
+                    <input id="auditSearch" type="text" placeholder="Search user, IP, target..." onkeyup="if(event.key==='Enter') loadAuditLogsTable()" class="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 w-64">
+                    <select id="auditAction" onchange="loadAuditLogsTable()" class="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700">
+                        <option value="ALL">All Actions</option>
+                        <option value="LOGIN_SUCCESS">LOGIN_SUCCESS</option>
+                        <option value="LOGIN_FAILED">LOGIN_FAILED</option>
+                        <option value="LOGIN_LOCKED">LOGIN_LOCKED</option>
+                        <option value="2FA_ENABLED">2FA_ENABLED</option>
+                        <option value="LOGOUT">LOGOUT</option>
+                        <option value="EMPLOYEE_CREATED">EMPLOYEE_CREATED</option>
+                        <option value="EMPLOYEE_UPDATED">EMPLOYEE_UPDATED</option>
+                        <option value="EMPLOYEE_DELETED">EMPLOYEE_DELETED</option>
+                        <option value="AADHAAR_VIEWED">AADHAAR_VIEWED</option>
+                        <option value="DRIVER_PDF_UPLOADED">DRIVER_PDF_UPLOADED</option>
+                        <option value="DRIVER_DELETED">DRIVER_DELETED</option>
+                        <option value="SETTINGS_UPDATED">SETTINGS_UPDATED</option>
+                        <option value="NOTIFICATION_SENT">NOTIFICATION_SENT</option>
+                    </select>
+                    <button onclick="loadAuditLogsTable()" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-black uppercase tracking-wider">Filter</button>
+                </div>
+                <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Latest 200 Events</span>
+            </div>
+            <div class="card overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[900px]">
+                    <thead class="bg-slate-50 border-b text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                        <tr>
+                            <th class="p-4">Time</th>
+                            <th class="p-4">User</th>
+                            <th class="p-4">Action</th>
+                            <th class="p-4">Target</th>
+                            <th class="p-4">Details</th>
+                            <th class="p-4">IP Address</th>
+                        </tr>
+                    </thead>
+                    <tbody id="audit-rows" class="divide-y divide-slate-100 text-xs font-bold text-slate-600"></tbody>
+                </table>
+            </div>
+        </div>
+    `;
+    await loadAuditLogsTable();
+}
+
+async function loadAuditLogsTable() {
+    const search = document.getElementById('auditSearch')?.value.trim() || '';
+    const action = document.getElementById('auditAction')?.value || 'ALL';
+    const params = new URLSearchParams({ action, search });
+    const res = await fetch(`${API_BASE}/audit-logs?${params}`);
+    const logs = (await res.json()) || [];
+    const tbody = document.getElementById('audit-rows');
+    if (!tbody) return;
+    if (!logs.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-10 text-center text-slate-400 font-bold">No audit log entries found.</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = logs.map(l => {
+        const dt = formatDateTime(l.createdAt);
+        const badgeCls = l.action.includes('FAIL') || l.action.includes('LOCK') || l.action.includes('DELETE')
+            ? 'bg-rose-50 text-rose-700 border border-rose-200'
+            : (l.action.includes('LOGIN') || l.action.includes('2FA')
+                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'bg-blue-50 text-blue-700 border border-blue-200');
+        return `
+            <tr class="hover:bg-slate-50">
+                <td class="p-4 whitespace-nowrap"><p class="text-slate-800 font-black">${dt.date}</p><p class="text-[9px] text-slate-400">${dt.time}</p></td>
+                <td class="p-4"><p class="text-slate-800 font-black">${escapeHtml(l.actorName)}</p><p class="text-[9px] text-slate-400 uppercase">${escapeHtml(l.actorRole)}</p></td>
+                <td class="p-4"><span class="status-pill ${badgeCls}">${escapeHtml(l.action)}</span></td>
+                <td class="p-4 text-[11px]">${escapeHtml(l.target)}</td>
+                <td class="p-4 text-[11px] text-slate-500">${escapeHtml(l.details)}</td>
+                <td class="p-4 font-mono text-[11px] text-slate-500">${escapeHtml(l.ipAddress)}</td>
+            </tr>
+        `;
+    }).join('');
 }
