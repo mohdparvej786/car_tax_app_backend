@@ -437,6 +437,7 @@ function filterDriverTable() {
     if (taxStatusFilter !== 'ALL') {
         filtered = filtered.filter(r => r.paymentStatus === taxStatusFilter);
     }
+    renderTaxSummaryCards(driverRequestsCache);
     renderDriverRows(filtered);
 }
 
@@ -452,6 +453,7 @@ function filterInsTable() {
     if (insStatusFilter !== 'ALL') {
         filtered = filtered.filter(r => (r.status || 'PENDING') === insStatusFilter);
     }
+    renderInsSummaryCards(insuranceRequestsCache);
     renderInsRows(filtered);
 }
 
