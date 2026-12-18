@@ -87,28 +87,39 @@ let customToDate = '';
 let dashboardFilter = 'all';
 
 function getFormattedDate(preset) {
-    const n = new Date();
-    if (preset === 'today') return n.toISOString().split('T')[0];
-    if (preset === 'yesterday') { const d = new Date(); d.setDate(d.getDate() - 1); return d.toISOString().split('T')[0]; }
-    return '';
+    const d = new Date();
+    if (preset === 'yesterday') {
+        d.setDate(d.getDate() - 1);
+    }
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
 }
 
 function getActiveFilters() {
     const f = {};
+    const today = getFormattedDate('today');
     if (dateFilter === 'today') {
-        const d = getFormattedDate('today');
-        f.fromDate = d;
-        f.toDate = d;
+        f.fromDate = today;
+        f.toDate = today;
     } else if (dateFilter === 'yesterday') {
-        const d = getFormattedDate('yesterday');
-        f.fromDate = d;
-        f.toDate = d;
+        const yest = getFormattedDate('yesterday');
+        f.fromDate = yest;
+        f.toDate = yest;
     } else if (dateFilter === 'this_week') {
         const d = new Date(); d.setDate(d.getDate() - 7);
-        f.fromDate = d.toISOString().split('T')[0];
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        f.fromDate = `${year}-${month}-${day}`;
+        f.toDate = today;
     } else if (dateFilter === 'this_month') {
-        const d = new Date(); d.setDate(1);
-        f.fromDate = d.toISOString().split('T')[0];
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        f.fromDate = `${year}-${month}-01`;
+        f.toDate = today;
     } else if (dateFilter === 'custom') {
         if (customFromDate) f.fromDate = customFromDate;
         if (customToDate) f.toDate = customToDate;

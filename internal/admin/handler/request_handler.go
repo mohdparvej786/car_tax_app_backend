@@ -31,6 +31,7 @@ func (h *RequestHandler) GetDriverDetails(c *gin.Context) {
 	filters["state"] = c.Query("state")
 	filters["fromDate"] = c.Query("fromDate")
 	filters["toDate"] = c.Query("toDate")
+	filters["sort"] = c.Query("sort")
 
 	details, err := h.DriverRepo.GetAll(filters)
 	if err != nil {
