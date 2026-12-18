@@ -78,7 +78,7 @@ function startAutoRefresh() {
 function formatDateTime(isoString) {
     const d = new Date(isoString);
     const date = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
-    const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+    const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
     return { date, time };
 }
 

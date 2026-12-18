@@ -36,14 +36,14 @@ func (r *PolicyRepository) GetAll(filters map[string]interface{}) ([]models.Poli
 	if v, ok := filters["fromDate"]; ok && v != "" {
 		fromDateStr := v.(string)
 		if len(fromDateStr) == 10 {
-			fromDateStr += " 00:00:00"
+			fromDateStr += " 00:00:00.000000"
 		}
 		query = query.Where("created_at >= ?", fromDateStr)
 	}
 	if v, ok := filters["toDate"]; ok && v != "" {
 		toDateStr := v.(string)
 		if len(toDateStr) == 10 {
-			toDateStr += " 23:59:59"
+			toDateStr += " 23:59:59.999999"
 		}
 		query = query.Where("created_at <= ?", toDateStr)
 	}
@@ -53,7 +53,8 @@ func (r *PolicyRepository) GetAll(filters map[string]interface{}) ([]models.Poli
 		sortOrder = "ASC"
 	}
 
-	err := query.Order("created_at " + sortOrder).Find(&requests).Error
+	// Order with microsecond precision
+	err := query.Order("created_at " + sortOrder + ", id " + sortOrder).Find(&requests).Error
 	return requests, err
 }
 
