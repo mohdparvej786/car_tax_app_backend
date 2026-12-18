@@ -127,6 +127,28 @@ function getActiveFilters() {
     return f;
 }
 
+function setDateFilter(preset) {
+    dateFilter = preset;
+    customFromDate = '';
+    customToDate = '';
+    showSection(currentSection);
+}
+
+function setDashboardFilter(preset) {
+    dashboardFilter = preset;
+    renderDashboard();
+}
+
+function setSortMode(mode) {
+    sortMode = mode;
+    showSection(currentSection);
+}
+
+function refreshData(isSilent = false) {
+    if (!isSilent) showToast('Refreshing', 'Fetching latest data...', 'info');
+    showSection(currentSection);
+}
+
 function clearAllFilters() {
     dateFilter = 'all';
     customFromDate = '';
