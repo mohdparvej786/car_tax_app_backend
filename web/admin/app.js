@@ -371,7 +371,7 @@ function filterDriverTable() {
         });
     }
     if (taxStatusFilter !== 'ALL') {
-        filtered = filtered.filter(r => r.paymentStatus === taxStatusFilter);
+        filtered = filtered.filter(r => (r.paymentStatus || 'PENDING') === taxStatusFilter);
     }
     renderDriverRows(filtered);
 }
@@ -687,4 +687,828 @@ function renderInsRows(data) {
             </td>
         </tr>
     `; }).join('');
+}
+
+async function renderNotificationSettings() {
+    let presets = [];
+    try {
+        const res = await fetch(`${API_BASE}/notifications/presets`);
+        presets = await res.json();
+        notificationPresets = presets;
+    } catch (e) {
+        presets = notificationPresets || [];
+    }
+
+    contentArea.innerHTML = `
+        <div class="space-y-8">
+            <!-- Broadcast Notification Card -->
+            <div class="card p-8 border-l-8 border-purple-600 shadow-xl">
+                <h3 class="font-black text-sm uppercase text-slate-800 tracking-wider mb-6 flex items-center space-x-2">
+                    <i class="fas fa-bullhorn text-purple-600"></i> <span>Broadcast Push Notification (ALL App Devices)</span>
+                </h3>
+                <div class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Broadcast Title</label>
+                            <input id="broadcastTitle" type="text" placeholder="🎉 Important Announcement" class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-xs text-slate-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Image URL (Optional)</label>
+                            <input id="broadcastImage" type="text" placeholder="https://..." class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-xs text-slate-800 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Message Body</label>
+                        <textarea id="broadcastMsg" rows="3" placeholder="Type your broadcast notification message for all mobile app drivers..." class="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-xs text-slate-800 resize-none outline-none"></textarea>
+                    </div>
+                    <div class="flex justify-end pt-2">
+                        <button onclick="sendBroadcastNotification()" class="bg-purple-600 text-white px-10 py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-purple-700 transition-all">
+                            <i class="fas fa-paper-plane mr-2"></i> Broadcast To ALL Users
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Push Templates Management Card -->
+            <div class="card p-8 border-l-8 border-blue-600 shadow-xl">
+                <div class="flex justify-between items-center mb-8 border-b pb-6">
+                    <div>
+                        <h3 class="font-black text-slate-800 uppercase text-xs tracking-widest flex items-center space-x-2">
+                            <i class="fas fa-bookmark text-blue-600"></i> <span>Push Notification Presets</span>
+                        </h3>
+                        <p class="text-[10px] text-slate-400 font-bold mt-1">Reusable templates for quick push notifications</p>
+                    </div>
+                    <button onclick="openAddPresetModal()" class="bg-blue-600 text-white px-8 py-3.5 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl hover:bg-blue-700 transition-all">
+                        <i class="fas fa-plus mr-1"></i> New Template
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    ${!presets || presets.length === 0 ? `<div class="col-span-3 text-center py-16 bg-slate-50 rounded-3xl border border-slate-200"><i class="fas fa-bell-slash text-slate-300 text-3xl mb-3 block"></i><p class="text-slate-500 font-bold text-xs">No notification presets created yet.</p><button onclick="openAddPresetModal()" class="mt-4 bg-blue-600 text-white px-6 py-2.5 rounded-xl text-[10px] font-black uppercase">Create First Template</button></div>` : presets.map(p => `
+                        <div class="p-6 bg-slate-50 rounded-3xl border border-slate-200 relative group hover:bg-white hover:shadow-xl transition-all">
+                            ${p.isDefault ? `<span class="absolute -top-2 -right-2 bg-emerald-500 text-white text-[8px] font-black px-3 py-1 rounded-full shadow-lg border-2 border-white">DEFAULT</span>` : ''}
+                            <p class="text-[10px] font-black text-blue-600 uppercase mb-2 tracking-widest">${p.title}</p>
+                            <p class="text-xs font-bold text-slate-700 line-clamp-3 mb-6">${p.message}</p>
+                            ${p.imageUrl ? `<img src="${p.imageUrl}" class="w-full h-32 object-cover rounded-xl mb-6 border border-slate-100">` : ''}
+                            <div class="flex justify-end space-x-2 pt-2 border-t border-slate-200">
+                                <button onclick='openEditPresetModal(${JSON.stringify(p)})' class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all"><i class="fas fa-pen text-[9px]"></i></button>
+                                <button onclick="deletePreset(${p.id})" class="w-8 h-8 rounded-xl bg-rose-50 text-red-500 flex items-center justify-center hover:bg-rose-600 hover:text-white transition-all"><i class="fas fa-trash text-[9px]"></i></button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function openAddPresetModal() {
+    showModal(`
+        <div class="p-10">
+            <h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter text-slate-800">New Notification Template</h3>
+            <div class="space-y-6">
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Title</label><input id="presetTitle" type="text" placeholder="e.g. Tax Receipt Ready" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-black text-xs"></div>
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Message Body</label><textarea id="presetMsg" rows="3" placeholder="Your tax receipt for vehicle has been issued." class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs resize-none"></textarea></div>
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Image URL (Optional)</label><input id="presetImage" type="text" placeholder="https://..." class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs"></div>
+                <div class="flex items-center space-x-2"><input id="presetDefault" type="checkbox" class="w-4 h-4 text-blue-600 rounded"><label for="presetDefault" class="text-xs font-bold text-slate-600">Set as Default Template</label></div>
+                <div class="flex justify-end pt-4"><button onclick="savePreset(0)" class="bg-blue-600 text-white px-10 py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl">Save Template</button></div>
+            </div>
+        </div>
+    `);
+}
+
+function openEditPresetModal(p) {
+    showModal(`
+        <div class="p-10">
+            <h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter text-slate-800">Edit Template: ${p.title}</h3>
+            <div class="space-y-6">
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Title</label><input id="presetTitle" type="text" value="${p.title}" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-black text-xs"></div>
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Message Body</label><textarea id="presetMsg" rows="3" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs resize-none">${p.message}</textarea></div>
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Image URL</label><input id="presetImage" type="text" value="${p.imageUrl || ''}" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs"></div>
+                <div class="flex items-center space-x-2"><input id="presetDefault" type="checkbox" ${p.isDefault ? 'checked' : ''} class="w-4 h-4 text-blue-600 rounded"><label for="presetDefault" class="text-xs font-bold text-slate-600">Set as Default Template</label></div>
+                <div class="flex justify-end pt-4"><button onclick="savePreset(${p.id})" class="bg-blue-600 text-white px-10 py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl">Update Template</button></div>
+            </div>
+        </div>
+    `);
+}
+
+async function savePreset(id) {
+    const data = {
+        title: document.getElementById('presetTitle').value,
+        message: document.getElementById('presetMsg').value,
+        imageUrl: document.getElementById('presetImage').value,
+        isDefault: document.getElementById('presetDefault').checked
+    };
+    const method = id === 0 ? 'POST' : 'PUT';
+    const url = id === 0 ? `${API_BASE}/notifications/presets` : `${API_BASE}/notifications/presets/${id}`;
+    const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    if (res.ok) {
+        closeModal();
+        renderNotificationSettings();
+        showToast('SUCCESS', 'Notification template saved', 'success');
+    } else {
+        showToast('FAILED', 'Could not save template', 'error');
+    }
+}
+
+async function deletePreset(id) {
+    if (!confirm('Delete this notification template?')) return;
+    await fetch(`${API_BASE}/notifications/presets/${id}`, { method: 'DELETE' });
+    renderNotificationSettings();
+    showToast('DELETED', 'Template removed', 'success');
+}
+
+async function sendBroadcastNotification() {
+    const title = document.getElementById('broadcastTitle').value;
+    const message = document.getElementById('broadcastMsg').value;
+    const imageUrl = document.getElementById('broadcastImage').value;
+    if (!title || !message) {
+        showToast('ERROR', 'Title and Message are required for broadcast', 'error');
+        return;
+    }
+    const data = { recipientId: 'ALL', title, message, imageUrl };
+    const res = await fetch(`${API_BASE}/notifications/send`, { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'application/json' } });
+    if (res.ok) {
+        showToast('BROADCAST SENT', 'Push notification dispatched to ALL registered app devices', 'success');
+        document.getElementById('broadcastTitle').value = '';
+        document.getElementById('broadcastMsg').value = '';
+    } else {
+        showToast('FAILED', 'Could not send broadcast', 'error');
+    }
+}
+
+function openNotificationModal(recipient) {
+    const def = notificationPresets.find(p => p.isDefault) || { title: '', message: '', imageUrl: '' };
+    showModal(`
+        <div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter">PUSH NOTIF: ${recipient}</h3>
+            <div class="space-y-6">
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1 tracking-widest">Select Template</label><select onchange="applyPreset(this.value)" class="w-full px-5 py-3 border rounded-2xl font-black text-xs uppercase outline-none"><option value="">MANUAL BROADCAST</option>${notificationPresets.map(p => `<option value="${p.id}">${p.title}</option>`).join('')}</select></div>
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Title</label><input id="notifTitle" type="text" value="${def.title}" class="w-full px-5 py-3 bg-slate-50 border rounded-2xl font-black text-sm"></div>
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Message</label><textarea id="notifMsg" rows="3" class="w-full px-5 py-3 bg-slate-50 border rounded-2xl font-black text-sm resize-none">${def.message}</textarea></div>
+                <div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Image URL</label><input id="notifImage" type="text" value="${def.imageUrl}" class="w-full px-5 py-3 bg-slate-50 border rounded-2xl font-bold text-xs"></div>
+                <div class="flex justify-end pt-6"><button onclick="sendPush('${recipient}')" class="bg-blue-600 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase tracking-widest shadow-2xl">Broadcast now</button></div>
+            </div>
+        </div>
+    `);
+}
+
+function applyPreset(id) {
+    const p = notificationPresets.find(x => x.id == id); if (!p) return;
+    document.getElementById('notifTitle').value = p.title;
+    document.getElementById('notifMsg').value = p.message;
+    document.getElementById('notifImage').value = p.imageUrl;
+}
+
+async function sendPush(recipient) {
+    const data = { recipientId: recipient, title: document.getElementById('notifTitle').value, message: document.getElementById('notifMsg').value, imageUrl: document.getElementById('notifImage').value };
+    await fetch(`${API_BASE}/notifications/send`, { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'application/json' } });
+    closeModal(); showToast('DISPATCHED', 'Cloud node received push for ' + recipient, 'success');
+}
+
+// --- Master Data (States, Borders, Capacity) ---
+
+async function renderStates() {
+    const res = await fetch(`${API_BASE}/states`);
+    statesCache = await res.json();
+    contentArea.innerHTML = `
+        <div class="card p-8"><div class="flex justify-between items-center mb-10 border-b pb-6"><h3 class="font-black text-slate-800 uppercase text-xs tracking-widest">Global Region Master</h3><button onclick="openAddStateModal()" class="bg-blue-600 text-white px-8 py-3 rounded-2xl font-black text-[10px] uppercase shadow-xl tracking-widest">New State</button></div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            ${statesCache.map(s => `
+                <div class="p-6 bg-slate-50 rounded-3xl border group hover:bg-white hover:shadow-xl transition-all duration-300">
+                    <div class="flex justify-between items-start mb-4 text-[9px] font-black text-slate-300">ORDER ${s.DisplayOrder} <div class="flex space-x-1 opacity-0 group-hover:opacity-100 transition-opacity"><button onclick='openEditStateModal(${s.ID})' class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all"><i class="fas fa-pen"></i></button><button onclick="deleteState(${s.ID})" class="text-rose-500 hover:bg-rose-50 w-8 h-8 rounded-xl flex items-center justify-center border border-rose-50"><i class="fas fa-trash"></i></button></div></div>
+                    <p class="text-sm font-black text-slate-800 uppercase tracking-tight">${s.StateName}</p>
+                </div>
+            `).join('')}
+        </div></div>
+    `;
+}
+
+function openAddStateModal() { showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter">Register New Region</h3><div class="space-y-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">State name</label><input id="modStateName" type="text" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black outline-none"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Display Priority</label><input id="modStateOrder" type="number" value="1" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black outline-none"></div><div class="flex justify-end pt-4"><button onclick="submitNewState()" class="bg-blue-600 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase shadow-2xl tracking-widest">Commit node</button></div></div></div>`); }
+async function submitNewState() { const name = document.getElementById('modStateName').value.toUpperCase(); const ord = parseInt(document.getElementById('modStateOrder').value); const res = await fetch(`${API_BASE}/states`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stateName: name, displayOrder: ord }) }); if (res.ok) { closeModal(); renderStates(); showToast('SUCCESS', 'State committed', 'success'); } }
+function openEditStateModal(id) {
+    const s = statesCache.find(x => x.ID === id); if(!s) return;
+    showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase">Modify State: ${s.StateName}</h3><div class="space-y-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Update name</label><input id="editStateName" type="text" value="${s.StateName}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-bold"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Priority</label><input id="editStateOrder" type="number" value="${s.DisplayOrder}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-bold"></div><div class="flex justify-end pt-4"><button onclick="updateState(${id})" class="bg-blue-600 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase">Commit Sync</button></div></div></div>`);
+}
+async function updateState(id) { const name = document.getElementById('editStateName').value.toUpperCase(); const ord = parseInt(document.getElementById('editStateOrder').value); await fetch(`${API_BASE}/states/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stateName: name, displayOrder: ord }) }); closeModal(); renderStates(); }
+
+async function renderBorders() {
+    if (statesCache.length === 0) { const res = await fetch(`${API_BASE}/states`); statesCache = await res.json(); }
+    contentArea.innerHTML = `<div class="card p-8"><div class="flex items-center space-x-6 mb-10 border-b pb-6"><h3 class="font-black uppercase text-[10px] tracking-widest mr-4">Entry Master</h3><select id="stateSelect" onchange="loadStateBorders(this.value)" class="bg-slate-50 border px-6 py-3 rounded-2xl text-[10px] font-black uppercase outline-none focus:ring-4 focus:ring-blue-100"><option value="">SELECT TARGET STATE</option>${statesCache.map(s => `<option value="${s.ID}">${s.StateName}</option>`).join('')}</select><button onclick="openAddBorderModal()" class="bg-slate-900 text-white px-8 py-3 rounded-2xl font-black text-[10px] uppercase shadow-xl">New Border</button></div><div id="border-data-container" class="text-center text-slate-300 py-20 font-black text-[10px] tracking-widest uppercase italic">Select region above</div></div>`;
+}
+
+function openAddBorderModal() {
+    const sId = document.getElementById('stateSelect').value; if(!sId) return showToast('ERROR', 'Region context required', 'error');
+    showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter text-slate-800">New entry point registration</h3><div class="space-y-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Checkpost Label</label><input id="modBorderName" type="text" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black outline-none focus:ring-4 focus:ring-slate-100"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Display Priority</label><input id="modBorderOrder" type="number" value="0" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black outline-none"></div><div class="flex justify-end pt-4"><button onclick="submitNewBorder(${sId})" class="bg-slate-900 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase shadow-2xl tracking-widest">Register Point</button></div></div></div>`);
+}
+
+async function loadStateBorders(id) {
+    if (!id) return; const res = await fetch(`${API_BASE}/borders?stateId=${id}`); const data = await res.json();
+    const container = document.getElementById('border-data-container'); container.className = "card overflow-hidden border-none";
+    container.innerHTML = `<table class="w-full text-left"><thead class="bg-slate-50 border-b text-[9px] font-black text-slate-400 uppercase tracking-widest"><tr><th class="p-6 w-20 text-center">ORDER</th><th class="p-6">BORDER POINT NAME</th><th class="p-6 text-right">ACTIONS</th></tr></thead><tbody class="divide-y">${data.map(b => `<tr class="hover:bg-slate-50 font-bold text-xs"><td class="p-6 text-center text-slate-300">${b.DisplayOrder}</td><td class="p-6 uppercase text-slate-800 font-black">${b.BorderName}</td><td class="p-6 text-right"><div class="flex justify-end space-x-1"><button onclick='openEditBorderModal(${JSON.stringify(b)})' class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all"><i class="fas fa-pen"></i></button><button onclick="deleteBorder(${b.ID})" class="text-rose-500 hover:bg-rose-50 w-7 h-7 rounded-lg transition-colors flex items-center justify-center border border-rose-50"><i class="fas fa-trash-can"></i></button></div></td></tr>`).join('')}</tbody></table>`;
+}
+
+function openEditBorderModal(b) {
+    showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase text-slate-800 tracking-tighter">Edit Border: ${b.BorderName}</h3><div class="space-y-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Update Name</label><input id="editBorderName" type="text" value="${b.BorderName}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black outline-none"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Priority</label><input id="editBorderOrder" type="number" value="${b.DisplayOrder}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black outline-none"></div><div class="flex justify-end pt-4"><button onclick="updateBorder(${b.ID})" class="bg-slate-900 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase tracking-widest">Synchronize</button></div></div></div>`);
+}
+
+async function updateBorder(id) { const name = document.getElementById('editBorderName').value; const ord = parseInt(document.getElementById('editBorderOrder').value); const sId = document.getElementById('stateSelect').value; await fetch(`${API_BASE}/borders/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ borderName: name, displayOrder: ord, isActive: true }) }); closeModal(); loadStateBorders(sId); showToast('SUCCESS', 'Checkpost modified', 'success'); }
+
+async function renderCapacity() {
+    if (statesCache.length === 0) { const res = await fetch(`${API_BASE}/states`); statesCache = await res.json(); }
+    contentArea.innerHTML = `<div class="card p-8"><div class="flex items-center space-x-6 mb-10 border-b pb-6"><h3 class="font-black uppercase text-[10px] tracking-widest mr-4 text-indigo-600">Seating levels</h3><select id="stateSelect" onchange="loadStateCapacities(this.value)" class="bg-slate-50 border px-6 py-3 rounded-2xl text-[10px] font-black uppercase outline-none focus:ring-4 focus:ring-indigo-100"><option value="">SELECT TARGET STATE</option>${statesCache.map(s => `<option value="${s.ID}">${s.StateName}</option>`).join('')}</select><button onclick="openAddCapacityModal()" class="bg-indigo-600 text-white px-8 py-3 rounded-2xl font-black text-[10px] uppercase shadow-xl shadow-indigo-100">Deploy Config</button></div><div id="capacity-data-container" class="text-center text-slate-300 py-20 font-black text-[10px] tracking-widest uppercase italic">Select region above</div></div>`;
+}
+
+function openAddCapacityModal() {
+    const sId = document.getElementById('stateSelect').value; if(!sId) return showToast('ERROR', 'Select a state first', 'error');
+    showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter">Deploy Seating Option</h3><div class="space-y-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1 tracking-widest">Label (e.g. 7 Seater)</label><input id="modCapName" type="text" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black text-slate-700 outline-none"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1 tracking-widest">Priority order</label><input id="modCapOrder" type="number" value="1" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black outline-none"></div><div class="flex justify-end pt-4"><button onclick="submitNewCapacity(${sId})" class="bg-indigo-600 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase tracking-widest shadow-2xl">Commit Config</button></div></div></div>`);
+}
+
+async function loadStateCapacities(id) {
+    if (!id) return; const res = await fetch(`${API_BASE}/capacities?stateId=${id}`); const data = await res.json();
+    const container = document.getElementById('capacity-data-container'); container.className = "card overflow-hidden border-none";
+    container.innerHTML = `<table class="w-full text-left"><thead class="bg-slate-50 border-b text-[9px] font-black text-slate-400 uppercase tracking-widest"><tr><th class="p-6 w-20 text-center">ORDER</th><th class="p-6">CONFIGURATION</th><th class="p-6 text-right">ACTIONS</th></tr></thead><tbody class="divide-y">${data.map(c => `<tr class="hover:bg-slate-50 font-bold text-xs"><td class="p-6 text-center text-slate-300">${c.DisplayOrder}</td><td class="p-6 uppercase text-slate-800 font-black">${c.SeatCapacityName}</td><td class="p-6 text-right"><div class="flex justify-end space-x-1"><button onclick='openEditCapacityModal(${JSON.stringify(c)})' class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center hover:bg-indigo-600 hover:text-white transition-all"><i class="fas fa-pen"></i></button><button onclick="deleteCapacity(${c.ID})" class="text-rose-500 hover:bg-rose-50 w-7 h-7 rounded-lg flex items-center justify-center border border-rose-50"><i class="fas fa-trash-can"></i></button></div></td></tr>`).join('')}</tbody></table>`;
+}
+
+function openEditCapacityModal(c) {
+    showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase text-indigo-600 tracking-tighter">Modify seating: ${c.SeatCapacityName}</h3><div class="space-y-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Label</label><input id="editCapName" type="text" value="${c.SeatCapacityName}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black text-slate-700 outline-none"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Priority</label><input id="editCapOrder" type="number" value="${c.DisplayOrder}" class="w-full px-6 py-4 bg-slate-50 border rounded-3xl font-black outline-none"></div><div class="flex justify-end pt-4"><button onclick="updateCapacity(${c.ID})" class="bg-indigo-600 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase">Commit Changes</button></div></div></div>`);
+}
+async function updateCapacity(id) { const name = document.getElementById('editCapName').value; const ord = parseInt(document.getElementById('editCapOrder').value); const sId = document.getElementById('stateSelect').value; await fetch(`${API_BASE}/capacities/${id}/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ seatCapacityName: name, displayOrder: ord, isActive: true }) }); closeModal(); loadStateCapacities(sId); showToast('SUCCESS', 'Master node updated', 'success'); }
+
+// --- Pricing Engine & Tax Rates ---
+
+async function renderTaxRates() {
+    const res = await fetch(`${API_BASE}/states`); const states = await res.json();
+    contentArea.innerHTML = `<div class="card p-8 border-l-8 border-blue-600"><div class="flex items-center space-x-4 mb-10 border-b pb-6"><h3 class="font-black uppercase text-[10px] mr-8 text-blue-600 tracking-widest">Dynamic Pricing Node</h3><select id="taxStateSelect" onchange="loadCapacitiesForTax(this.value)" class="bg-slate-50 border px-6 py-3 rounded-2xl text-[10px] font-black outline-none uppercase"><option value="">SELECT STATE</option>${states.map(s => `<option value="${s.ID}">${s.StateName}</option>`).join('')}</select><select id="taxCapSelect" onchange="loadTaxTable()" class="bg-slate-50 border px-6 py-3 rounded-2xl text-[10px] font-black outline-none uppercase"><option value="">Select Capacity</option></select><button id="btnAddPricing" onclick="openAddPricingRuleModal()" class="hidden bg-blue-600 text-white px-8 py-3 rounded-2xl font-black text-[10px] uppercase shadow-xl ml-auto">Add Pricing Rule</button></div><div id="tax-rates-container" class="py-20 text-center text-slate-300 font-black text-[10px] uppercase tracking-[0.3em] italic">Parameters required for engine</div></div>`;
+}
+
+async function loadCapacitiesForTax(id) {
+    const res = await fetch(`${API_BASE}/capacities?stateId=${id}`); const data = await res.json();
+    document.getElementById('taxCapSelect').innerHTML = '<option value="">SELECT CAPACITY</option>' + data.map(c => `<option value="${c.ID}">${c.SeatCapacityName}</option>`).join('');
+    document.getElementById('btnAddPricing').classList.add('hidden');
+}
+
+async function loadTaxTable() {
+    const sId = document.getElementById('taxStateSelect').value; const cId = document.getElementById('taxCapSelect').value;
+    if (!sId || !cId) return;
+    document.getElementById('btnAddPricing').classList.remove('hidden');
+    const container = document.getElementById('tax-rates-container');
+    const res = await fetch(`${API_BASE}/tax/rates?stateId=${sId}&capacityId=${cId}`);
+    const rates = await res.json();
+    container.className = "card overflow-hidden border-none";
+    container.innerHTML = `<table class="w-full text-left"><thead class="bg-slate-50 border-b text-[9px] font-black text-slate-400 uppercase tracking-widest"><tr><th class="p-6 w-16 text-center">ORDER</th><th class="p-6">DURATION LABEL</th><th class="p-6 text-center">DAYS</th><th class="p-6">TOTAL RATE</th><th class="p-6 text-right">ACTION</th></tr></thead><tbody class="divide-y">${rates.map(r => `<tr class="hover:bg-slate-50 font-bold text-xs"><td class="p-6 text-center text-slate-300">${r.displayOrder}</td><td class="p-6 uppercase font-black text-slate-800">${r.durationName}</td><td class="p-6 text-center">${r.totalDays} Days</td><td class="p-6 font-black text-blue-600 uppercase">₹${r.totalPayment}</td><td class="p-6 text-right"><div class="flex justify-end space-x-1"><button onclick='openEditPricingModal(${JSON.stringify(r)})' class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all"><i class="fas fa-pen"></i></button><button onclick="deletePricingRule(${r.id})" class="w-8 h-8 rounded-xl bg-rose-50 text-red-500 flex items-center justify-center hover:bg-rose-600 hover:text-white transition-all"><i class="fas fa-trash-can"></i></button></div></td></tr>`).join('')}</tbody></table>`;
+}
+
+function openAddPricingRuleModal() {
+    const sId = document.getElementById('taxStateSelect').value;
+    const cId = document.getElementById('taxCapSelect').value;
+    showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter">NEW PRICING RULE</h3><div class="space-y-6"><div class="grid grid-cols-2 gap-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Name</label><input id="ruleName" type="text" placeholder="e.g. 7 DAYS" class="w-full px-5 py-4 bg-slate-50 border rounded-3xl font-bold"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Days</label><input id="ruleDays" type="number" value="1" class="w-full px-5 py-4 bg-slate-50 border rounded-3xl font-bold"></div></div><div class="grid grid-cols-2 gap-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Total Payment (₹)</label><input id="rulePay" type="text" class="w-full px-5 py-4 bg-slate-50 border rounded-3xl font-bold"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Order</label><input id="ruleOrder" type="number" value="1" class="w-full px-5 py-4 bg-slate-50 border rounded-3xl font-bold"></div></div><div class="flex justify-end pt-6"><button onclick="savePricingRule(${sId}, ${cId}, 0)" class="bg-blue-600 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase tracking-widest shadow-2xl">Deploy rule</button></div></div></div>`);
+}
+
+function openEditPricingModal(r) {
+    showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase">Update Rule: ${r.durationName}</h3><div class="space-y-6"><div class="grid grid-cols-2 gap-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Duration Label</label><input id="ruleName" type="text" value="${r.durationName}" class="w-full px-5 py-4 bg-slate-50 border rounded-3xl font-bold"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Days</label><input id="ruleDays" type="number" value="${r.totalDays}" class="w-full px-5 py-4 bg-slate-50 border rounded-3xl font-bold"></div></div><div class="grid grid-cols-2 gap-6"><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Payment (₹)</label><input id="rulePay" type="text" value="${r.totalPayment}" class="w-full px-5 py-4 bg-slate-50 border rounded-3xl font-bold"></div><div><label class="text-[10px] font-black text-slate-400 uppercase block mb-1">Display Order</label><input id="ruleOrder" type="number" value="${r.displayOrder}" class="w-full px-5 py-4 bg-slate-50 border rounded-3xl font-bold"></div></div><div class="flex justify-end pt-6"><button onclick="savePricingRule(${r.stateId}, ${r.seatCapacityId}, ${r.id})" class="bg-blue-600 text-white px-12 py-5 rounded-3xl font-black text-[10px] uppercase tracking-widest shadow-2xl">Sync Changes</button></div></div></div>`);
+}
+
+async function savePricingRule(sId, cId, id) {
+    const data = { id, stateId: parseInt(sId), seatCapacityId: parseInt(cId), durationName: document.getElementById('ruleName').value.toUpperCase(), totalDays: parseInt(document.getElementById('ruleDays').value), totalPayment: document.getElementById('rulePay').value, displayOrder: parseInt(document.getElementById('ruleOrder').value), isActive: true };
+    await fetch(`${API_BASE}/tax/rates`, { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'application/json' } });
+    closeModal(); loadTaxTable(); showToast('SYNCHRONIZED', 'Pricing engine updated', 'success');
+}
+
+async function deletePricingRule(id) {
+    if (!confirm('DELETE PRICING RULE?')) return;
+    await fetch(`${API_BASE}/tax/rates/${id}`, { method: 'DELETE' });
+    loadTaxTable(); showToast('PURGED', 'Rule removed', 'success');
+}
+
+// --- Logic Helpers ---
+
+function copyText(t) { navigator.clipboard.writeText(t).then(() => showToast('COPIED!', t, 'success')); }
+
+// --- Global UI Components ---
+
+function showToast(title, text, type = 'success') {
+    const t = document.getElementById('toast'); document.getElementById('toast-title').innerText = title; document.getElementById('toast-text').innerText = text;
+    const styles = { 'success': 'border-emerald-500 text-emerald-500', 'error': 'border-rose-500 text-rose-500', 'info': 'border-blue-500 text-blue-500' };
+    document.getElementById('toast-body').className = `bg-white px-6 py-4 rounded-3xl shadow-2xl flex items-center space-x-4 border-l-8 ${styles[type] || styles.success}`;
+    t.classList.remove('translate-x-80', 'opacity-0'); setTimeout(() => t.classList.add('translate-x-80', 'opacity-0'), 4000);
+}
+
+function showModal(html) { document.getElementById('modal-body').innerHTML = html; document.getElementById('modal-container').classList.remove('hidden'); document.getElementById('modal-container').classList.add('flex'); document.body.classList.add('overflow-hidden'); }
+function closeModal() { document.getElementById('modal-container').classList.add('hidden'); document.getElementById('modal-container').classList.remove('flex'); document.body.classList.remove('overflow-hidden'); }
+
+
+// --- Specific Node Operations ---
+
+async function deleteDriverRequest(id) { if(confirm('Purge record?')) { await fetch(`${API_BASE}/requests/drivers/${id}`, { method: 'DELETE' }); renderDriverRequests(); } }
+async function deleteInsuranceRequest(id) { if(confirm('Erase inquiry?')) { await fetch(`${API_BASE}/requests/insurance/${id}`, { method: 'DELETE' }); renderInsuranceRequests(); } }
+async function deleteState(id) { if(confirm('ERASE STATE MASTER?')) { await fetch(`${API_BASE}/states/${id}`, { method: 'DELETE' }); renderStates(); } }
+async function deleteBorder(id) { if(confirm('Purge point?')) { await fetch(`${API_BASE}/borders/${id}`, { method: 'DELETE' }); loadStateBorders(document.getElementById('stateSelect').value); } }
+async function deleteCapacity(id) { if(confirm('Purge config?')) { await fetch(`${API_BASE}/capacities/${id}`, { method: 'DELETE' }); loadStateCapacities(document.getElementById('stateSelect').value); } }
+
+async function submitNewBorder(sId) { const name = document.getElementById('modBorderName').value; const ord = parseInt(document.getElementById('modBorderOrder').value); await fetch(`${API_BASE}/borders`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stateId: parseInt(sId), borderName: name, displayOrder: ord }) }); closeModal(); loadStateBorders(sId); }
+async function submitNewCapacity(sId) { const name = document.getElementById('modCapName').value; const ord = parseInt(document.getElementById('modCapOrder').value); await fetch(`${API_BASE}/capacities`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stateId: parseInt(sId), seatCapacityName: name, displayOrder: ord }) }); closeModal(); loadStateCapacities(sId); }
+
+// --- PDF Logic ---
+
+let activeUploadId = null; let activeUploadType = '';
+function openUploadModal(id, type) { activeUploadId = id; activeUploadType = type; document.getElementById('pdf-upload-input').click(); }
+document.getElementById('pdf-upload-input').addEventListener('change', async function(e) {
+    if (!e.target.files.length) return;
+    const formData = new FormData(); formData.append('pdf', e.target.files[0]);
+    const endpoint = activeUploadType === 'tax' ? `drivers/${activeUploadId}/upload-pdf` : `insurance/${activeUploadId}/upload-pdf`;
+    showToast('UPLOADING', 'Linking document node...', 'info');
+    try {
+        const res = await fetch(`${API_BASE}/requests/${endpoint}`, { method: 'POST', body: formData });
+        if (res.ok) { showToast('SUCCESS', 'Document encrypted', 'success'); showSection(currentSection); }
+    } catch (e) { showToast('FAULT', e.message, 'error'); }
+});
+
+function downloadPDF(id, type) { const f = type === 'tax' ? `pdf_tax_${id}.pdf` : `pdf_ins_${id}.pdf`; window.open(`${API_BASE}/pdfs/${f}?t=${Date.now()}`, '_blank'); }
+function copyPDFLink(id, type) { const f = type === 'tax' ? `pdf_tax_${id}.pdf` : `pdf_ins_${id}.pdf`; copyText(`${window.location.origin}${API_BASE}/pdfs/${f}`); }
+
+async function viewRequestDetails(id) {
+    const r = driverRequestsCache.find(x => x.id === id); if(!r) return;
+    showModal(`<div class="p-10"><h3 class="text-xl font-black mb-8 border-b pb-4 uppercase tracking-tighter">Trace: TX-${r.id}</h3><div class="grid grid-cols-2 gap-4">${Object.entries(r).map(([k, v]) => `<div><p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">${k}</p><p class="text-xs font-black text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-100">${v}</p></div>`).join('')}</div></div>`);
+}
+
+async function renderAppSettings() {
+    try {
+        const res = await fetch(`${API_BASE}/settings`);
+        const s = await res.json();
+
+        contentArea.innerHTML = `
+        <div class="space-y-8">
+            <!-- App System Status -->
+            <div class="card p-8 border-l-8 border-blue-600">
+                <h3 class="font-black text-sm uppercase text-slate-800 tracking-wider mb-6 flex items-center space-x-2">
+                    <i class="fas fa-sliders text-blue-600"></i> <span>Global App Status & Fees</span>
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">App Service Status</label>
+                        <select id="cfgAppOnOff" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs">
+                            <option value="on" ${s.AppOnOffFunction === 'on' ? 'selected' : ''}>ONLINE (Service Active)</option>
+                            <option value="off" ${s.AppOnOffFunction === 'off' ? 'selected' : ''}>OFFLINE (Maintenance Mode)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">App Charge Fee (₹)</label>
+                        <input id="cfgAppCharge" type="text" value="${s.AppChargeFee || '20'}" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Payment Fee (%)</label>
+                        <input id="cfgGwFee" type="text" value="${s.PaymentGatewayFee || '2%'}" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">GST (%)</label>
+                        <input id="cfgGst" type="text" value="${s.GST || '18%'}" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">App Version</label>
+                        <input id="cfgVersion" type="text" value="${s.AppVersion || '1.0.0+1'}" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Offline Reason</label>
+                        <input id="cfgOffReason" type="text" value="${s.AppOffReason || ''}" placeholder="Maintenance in progress" class="w-full px-5 py-3.5 bg-slate-50 border rounded-2xl font-bold text-xs">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Firebase Admin SDK Service Account JSON Upload Card -->
+            <div class="card p-8 border-l-8 ${s.HasFirebaseJson ? 'border-emerald-500' : 'border-amber-500'} shadow-xl">
+                <div class="flex items-center justify-between mb-4 border-b pb-4">
+                    <h3 class="font-black text-sm uppercase text-slate-800 tracking-wider flex items-center space-x-2">
+                        <i class="fas fa-file-code ${s.HasFirebaseJson ? 'text-emerald-500' : 'text-amber-500'}"></i> <span>Firebase Admin SDK Service Account JSON</span>
+                    </h3>
+                    <span class="text-xs font-black uppercase tracking-wider px-3.5 py-1 rounded-full border ${s.HasFirebaseJson ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-amber-50 text-amber-600 border-amber-200'}">
+                        ${s.HasFirebaseJson ? '🟢 STATUS: ACTIVE & CONNECTED' : '⚠️ STATUS: NOT UPLOADED'}
+                    </span>
+                </div>
+                <p class="text-xs text-slate-500 font-bold mb-4">
+                    Official Firebase HTTP v1 Push Notification Engine uses <code class="bg-slate-100 text-slate-800 px-2 py-0.5 rounded font-mono text-[11px]">service_account.json</code> file.
+                </p>
+                ${s.HasFirebaseJson ? `
+                    <div class="mb-6 p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <i class="fas fa-circle-check text-emerald-600 text-lg"></i>
+                            <div>
+                                <span class="text-xs font-black text-emerald-900 block uppercase tracking-wider">Active Service Account Credentials</span>
+                                <span class="text-[11px] font-mono font-bold text-emerald-700">Path: ./service_account.json (Project: mycartaxapp)</span>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-black text-emerald-700 uppercase tracking-widest bg-white px-3 py-1 rounded-lg border border-emerald-200">100% READY</span>
+                    </div>
+                ` : ''}
+                <div class="flex items-center space-x-4 bg-slate-50 p-6 rounded-3xl border-2 border-dashed border-slate-200">
+                    <div class="flex-1">
+                        <label class="text-[10px] font-black text-slate-600 uppercase tracking-widest block mb-1">Select / Replace Firebase Service Account JSON File</label>
+                        <input id="firebaseJsonFileInput" type="file" accept=".json" class="w-full text-xs font-bold text-slate-600 file:mr-4 file:py-2.5 file:px-6 file:rounded-2xl file:border-0 file:text-xs file:font-black file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 file:cursor-pointer">
+                    </div>
+                    <button onclick="uploadFirebaseJSON()" class="bg-indigo-600 text-white px-8 py-3.5 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl hover:bg-indigo-700 transition-all flex items-center space-x-2">
+                        <i class="fas fa-cloud-arrow-up"></i> <span>Upload & Activate JSON</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Payment Gateway Options Card -->
+            <div class="card p-8 border-l-8 border-indigo-600">
+                <h3 class="font-black text-sm uppercase text-slate-800 tracking-wider mb-6 flex items-center space-x-2">
+                    <i class="fas fa-credit-card text-indigo-600"></i> <span>Payment Gateway Selector</span>
+                </h3>
+                <div class="space-y-6">
+                    <div>
+                        <label class="text-[11px] font-black text-indigo-600 uppercase tracking-widest block mb-2">Active Gateway for Mobile App</label>
+                        <select id="cfgActiveGw" class="w-full px-6 py-4 bg-indigo-50/50 border border-indigo-200 rounded-3xl font-black text-sm text-slate-800">
+                            <option value="razorpay" ${(s.ActivePaymentGateway || 'razorpay') === 'razorpay' ? 'selected' : ''}>1. Razorpay (Cards, Netbanking, UPI, Wallets)</option>
+                            <option value="upi_intent" ${s.ActivePaymentGateway === 'upi_intent' ? 'selected' : ''}>2. Direct UPI Intent (PhonePe, Paytm, Google Pay Apps)</option>
+                            <option value="hdfc_smartgateway" ${(s.ActivePaymentGateway === 'hdfc_smartgateway' || s.ActivePaymentGateway === 'hdfc_payment_link') ? 'selected' : ''}>3. HDFC Smart Gateway / Payment Links (HDFC Bank Official)</option>
+                            <option value="phonepe" ${s.ActivePaymentGateway === 'phonepe' ? 'selected' : ''}>4. PhonePe Gateway</option>
+                            <option value="paytm" ${s.ActivePaymentGateway === 'paytm' ? 'selected' : ''}>5. Paytm Gateway</option>
+                            <option value="cashfree" ${s.ActivePaymentGateway === 'cashfree' ? 'selected' : ''}>6. Cashfree Payments</option>
+                        </select>
+                    </div>
+
+                    <!-- Razorpay Fields with Environment Toggle & Separate Test/Live Inputs -->
+                    <div id="gw-razorpay-fields" class="space-y-6 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                        <!-- Mode Selector Banner -->
+                        <div class="flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                            <div>
+                                <span class="text-[11px] font-black uppercase tracking-widest text-slate-700 block">Razorpay Environment Mode</span>
+                                <span class="text-[10px] text-slate-500 font-bold">Select active mode for mobile app requests</span>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <span id="rzp-mode-label" class="text-xs font-black uppercase tracking-wider ${s.RazorpayMode === 'live' ? 'text-emerald-600' : 'text-amber-600'}">
+                                    ${s.RazorpayMode === 'live' ? '🟢 LIVE PRODUCTION' : '🧪 TEST MODE'}
+                                </span>
+                                <label class="switch">
+                                    <input type="checkbox" id="cfgRzpModeSwitch" ${s.RazorpayMode === 'live' ? 'checked' : ''} onchange="toggleRzpMode(this)">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- TEST ENVIRONMENT CREDENTIALS -->
+                        <div class="p-5 rounded-2xl border-2 border-amber-200 bg-amber-50/40 space-y-4">
+                            <div class="flex items-center space-x-2 text-amber-700 font-black text-xs uppercase tracking-wider">
+                                <i class="fas fa-flask"></i> <span>TEST ENVIRONMENT CREDENTIALS</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="text-[10px] font-black text-amber-800 uppercase tracking-widest block mb-1">Razorpay Test Key ID</label>
+                                    <input id="cfgRzpTestKeyId" type="text" value="${s.RazorpayTestKeyID || 'rzp_test_5g2K418J9h4Fkl'}" placeholder="rzp_test_5g2K418J9h4Fkl" class="w-full px-5 py-3 bg-white border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-amber-800 uppercase tracking-widest block mb-1">Razorpay Test Key Secret</label>
+                                    <input id="cfgRzpTestKeySecret" type="password" value="${s.RazorpayTestKeySecret || ''}" placeholder="••••••••••••" class="w-full px-5 py-3 bg-white border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- LIVE PRODUCTION CREDENTIALS -->
+                        <div class="p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/40 space-y-4">
+                            <div class="flex items-center space-x-2 text-emerald-700 font-black text-xs uppercase tracking-wider">
+                                <i class="fas fa-shield-check"></i> <span>LIVE PRODUCTION CREDENTIALS</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="text-[10px] font-black text-emerald-800 uppercase tracking-widest block mb-1">Razorpay Live Key ID</label>
+                                    <input id="cfgRzpLiveKeyId" type="text" value="${s.RazorpayLiveKeyID || 'rzp_live_UBHsscdXYSISp1'}" placeholder="rzp_live_UBHsscdXYSISp1" class="w-full px-5 py-3 bg-white border border-emerald-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-emerald-800 uppercase tracking-widest block mb-1">Razorpay Live Key Secret</label>
+                                    <input id="cfgRzpLiveKeySecret" type="password" value="${s.RazorpayLiveKeySecret || ''}" placeholder="••••••••••••" class="w-full px-5 py-3 bg-white border border-emerald-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                            </div>
+                        </div>
+
+                        <input id="cfgRzpKeyId" type="hidden" value="${s.RazorpayKeyID || ''}">
+                        <input id="cfgRzpKeySecret" type="hidden" value="${s.RazorpayKeySecret || ''}">
+                    </div>
+
+                    <!-- Direct UPI Intent Fields with Mode Toggle & Separate Test/Live Inputs -->
+                    <div id="gw-upi-fields" class="space-y-6 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                        <!-- Mode Selector Banner -->
+                        <div class="flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                            <div>
+                                <span class="text-[11px] font-black uppercase tracking-widest text-slate-700 block">Direct UPI Environment Mode</span>
+                                <span class="text-[10px] text-slate-500 font-bold">Select active VPA mode for mobile app requests</span>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <span id="upi-mode-label" class="text-xs font-black uppercase tracking-wider ${s.UPIMode === 'live' ? 'text-emerald-600' : 'text-amber-600'}">
+                                    ${s.UPIMode === 'live' ? '🟢 LIVE PRODUCTION VPA' : '🧪 TEST VPA'}
+                                </span>
+                                <label class="switch">
+                                    <input type="checkbox" id="cfgUpiModeSwitch" ${s.UPIMode === 'live' ? 'checked' : ''} onchange="toggleUpiMode(this)">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- TEST VPA CREDENTIALS -->
+                        <div class="p-5 rounded-2xl border-2 border-amber-200 bg-amber-50/40 space-y-4">
+                            <div class="flex items-center space-x-2 text-amber-700 font-black text-xs uppercase tracking-wider">
+                                <i class="fas fa-flask"></i> <span>TEST VPA CREDENTIALS</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="text-[10px] font-black text-amber-800 uppercase tracking-widest block mb-1">Test UPI VPA Address</label>
+                                    <input id="cfgUpiTestVpa" type="text" value="${s.UPITestVpa || '9896386144@ybl'}" placeholder="9896386144@ybl" class="w-full px-5 py-3 bg-white border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-amber-800 uppercase tracking-widest block mb-1">Test Payee Business Name</label>
+                                    <input id="cfgUpiTestName" type="text" value="${s.UPITestName || 'PARVEJ GROUP TEST'}" placeholder="PARVEJ GROUP TEST" class="w-full px-5 py-3 bg-white border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- LIVE VPA CREDENTIALS -->
+                        <div class="p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/40 space-y-4">
+                            <div class="flex items-center space-x-2 text-emerald-700 font-black text-xs uppercase tracking-wider">
+                                <i class="fas fa-shield-check"></i> <span>LIVE HDFC SMARTHUB PRODUCTION VPA</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="text-[10px] font-black text-emerald-800 uppercase tracking-widest block mb-1">Live UPI VPA Address (HDFC SmartHub)</label>
+                                    <input id="cfgUpiLiveVpa" type="text" value="${s.UPILiveVpa || 'parvejgroup.36990394@hdfcbank'}" placeholder="parvejgroup.36990394@hdfcbank" class="w-full px-5 py-3 bg-white border border-emerald-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-emerald-800 uppercase tracking-widest block mb-1">Live Payee Business Name</label>
+                                    <input id="cfgUpiLiveName" type="text" value="${s.UPILiveName || 'PARVEJ GROUP'}" placeholder="PARVEJ GROUP" class="w-full px-5 py-3 bg-white border border-emerald-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                            </div>
+                        </div>
+
+                        <input id="cfgUpiVpa" type="hidden" value="${s.UPIVpa || ''}">
+                        <input id="cfgUpiName" type="hidden" value="${s.UPIName || ''}">
+                    </div>
+
+                    <!-- HDFC Smart Gateway / Payment Links Fields -->
+                    <div id="gw-hdfc-fields" class="space-y-6 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                        <!-- Mode Selector Banner -->
+                        <div class="flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                            <div>
+                                <span class="text-[11px] font-black uppercase tracking-widest text-slate-700 block">HDFC Smart Gateway Environment Mode</span>
+                                <span class="text-[10px] text-slate-500 font-bold">Select active mode for HDFC Smart Gateway / Links</span>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <span id="hdfc-mode-label" class="text-xs font-black uppercase tracking-wider ${s.HDFCSmartGatewayMode === 'live' ? 'text-emerald-600' : 'text-amber-600'}">
+                                    ${s.HDFCSmartGatewayMode === 'live' ? '🟢 LIVE PRODUCTION' : '🧪 TEST MODE'}
+                                </span>
+                                <label class="switch">
+                                    <input type="checkbox" id="cfgHdfcModeSwitch" ${s.HDFCSmartGatewayMode === 'live' ? 'checked' : ''} onchange="toggleHdfcMode(this)">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- TEST ENVIRONMENT CREDENTIALS -->
+                        <div class="p-5 rounded-2xl border-2 border-amber-200 bg-amber-50/40 space-y-4">
+                            <div class="flex items-center space-x-2 text-amber-700 font-black text-xs uppercase tracking-wider">
+                                <i class="fas fa-flask"></i> <span>TEST ENVIRONMENT CREDENTIALS (HDFC SANDBOX)</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="text-[10px] font-black text-amber-800 uppercase tracking-widest block mb-1">HDFC Test Merchant ID (MID)</label>
+                                    <input id="cfgHdfcTestMerchantId" type="text" value="${s.HDFCTestMerchantID || 'hdfcmaster'}" placeholder="hdfcmaster" class="w-full px-5 py-3 bg-white border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-amber-800 uppercase tracking-widest block mb-1">HDFC Test API Key / Secret</label>
+                                    <input id="cfgHdfcTestApiKey" type="password" value="${s.HDFCTestApiKey || ''}" placeholder="••••••••••••" class="w-full px-5 py-3 bg-white border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                                <div class="col-span-1 md:col-span-2">
+                                    <label class="text-[10px] font-black text-amber-800 uppercase tracking-widest block mb-1">HDFC Test Payment Link Base URL</label>
+                                    <input id="cfgHdfcTestLinkUrl" type="text" value="${s.HDFCTestPaymentLinkUrl || 'https://smartgateway.hdfcbank.com/session'}" placeholder="https://smartgateway.hdfcbank.com/session" class="w-full px-5 py-3 bg-white border border-amber-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- LIVE PRODUCTION CREDENTIALS -->
+                        <div class="p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/40 space-y-4">
+                            <div class="flex items-center space-x-2 text-emerald-700 font-black text-xs uppercase tracking-wider">
+                                <i class="fas fa-shield-check"></i> <span>LIVE PRODUCTION CREDENTIALS (HDFC BANK OFFICIAL)</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="text-[10px] font-black text-emerald-800 uppercase tracking-widest block mb-1">HDFC Live Merchant ID (MID)</label>
+                                    <input id="cfgHdfcLiveMerchantId" type="text" value="${s.HDFCLiveMerchantID || '87658'}" placeholder="87658" class="w-full px-5 py-3 bg-white border border-emerald-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-emerald-800 uppercase tracking-widest block mb-1">HDFC Live API Key / Secret</label>
+                                    <input id="cfgHdfcLiveApiKey" type="password" value="${s.HDFCLiveApiKey || ''}" placeholder="••••••••••••" class="w-full px-5 py-3 bg-white border border-emerald-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                                <div class="col-span-1 md:col-span-2">
+                                    <label class="text-[10px] font-black text-emerald-800 uppercase tracking-widest block mb-1">HDFC Live Payment Link Base URL</label>
+                                    <input id="cfgHdfcLiveLinkUrl" type="text" value="${s.HDFCLivePaymentLinkUrl || 'https://smartgateway.hdfcbank.com/session'}" placeholder="https://smartgateway.hdfcbank.com/session" class="w-full px-5 py-3 bg-white border border-emerald-200 rounded-2xl font-mono text-xs font-bold text-slate-800">
+                                </div>
+                            </div>
+                        </div>
+
+                        <input id="cfgHdfcMerchantId" type="hidden" value="${s.HDFCMerchantID || ''}">
+                        <input id="cfgHdfcApiKey" type="hidden" value="${s.HDFCApiKey || ''}">
+                        <input id="cfgHdfcLinkUrl" type="hidden" value="${s.HDFCPaymentLinkUrl || ''}">
+                    </div>
+
+                    <!-- PhonePe Gateway Fields -->
+                    <div id="gw-phonepe-fields" class="space-y-4 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                        <div class="flex items-center space-x-2 text-purple-700 font-black text-xs uppercase tracking-wider">
+                            <i class="fas fa-mobile-alt"></i> <span>PHONEPE GATEWAY CREDENTIALS</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-[10px] font-black text-slate-600 uppercase tracking-widest block mb-1">PhonePe Merchant ID</label>
+                                <input id="cfgPhonePeMerchantId" type="text" value="${s.PhonePeMerchantID || ''}" placeholder="PGAT_MERCHANT_ID" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold text-slate-800">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Paytm Gateway Fields -->
+                    <div id="gw-paytm-fields" class="space-y-4 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                        <div class="flex items-center space-x-2 text-sky-700 font-black text-xs uppercase tracking-wider">
+                            <i class="fas fa-wallet"></i> <span>PAYTM GATEWAY CREDENTIALS</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-[10px] font-black text-slate-600 uppercase tracking-widest block mb-1">Paytm Merchant ID</label>
+                                <input id="cfgPaytmMerchantId" type="text" value="${s.PaytmMerchantID || ''}" placeholder="PAYTM_MID_xxxx" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold text-slate-800">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cashfree Fields -->
+                    <div id="gw-cashfree-fields" class="space-y-4 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                        <div class="flex items-center space-x-2 text-emerald-700 font-black text-xs uppercase tracking-wider">
+                            <i class="fas fa-money-bill-wave"></i> <span>CASHFREE PAYMENTS CREDENTIALS</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-[10px] font-black text-slate-600 uppercase tracking-widest block mb-1">Cashfree App ID</label>
+                                <input id="cfgCashfreeAppId" type="text" value="${s.CashfreeAppID || ''}" placeholder="CASHFREE_APP_ID" class="w-full px-5 py-3.5 bg-white border rounded-2xl font-mono text-xs font-bold text-slate-800">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end pt-8">
+                    <button onclick="saveAppSettings()" class="bg-blue-600 text-white px-12 py-5 rounded-3xl font-black text-[11px] uppercase tracking-widest shadow-2xl hover:bg-blue-700 transition-all">
+                        <i class="fas fa-save mr-2"></i> Save System Config
+                    </button>
+                </div>
+            </div>
+        </div>`;
+    } catch (e) {
+        showToast('ERROR', e.message, 'error');
+    }
+}
+
+function toggleRzpMode(switchEl) {
+    const label = document.getElementById('rzp-mode-label');
+    if (switchEl.checked) {
+        if (label) {
+            label.innerText = '🟢 LIVE PRODUCTION';
+            label.className = 'text-xs font-black uppercase tracking-wider text-emerald-600';
+        }
+        showToast('LIVE MODE SELECTED', 'Active mode set to LIVE PRODUCTION. Click Save System Config!', 'success');
+    } else {
+        if (label) {
+            label.innerText = '🧪 TEST MODE';
+            label.className = 'text-xs font-black uppercase tracking-wider text-amber-600';
+        }
+        showToast('TEST MODE SELECTED', 'Active mode set to TEST MODE. Click Save System Config!', 'info');
+    }
+}
+
+function toggleUpiMode(switchEl) {
+    const label = document.getElementById('upi-mode-label');
+    if (switchEl.checked) {
+        if (label) {
+            label.innerText = '🟢 LIVE PRODUCTION VPA';
+            label.className = 'text-xs font-black uppercase tracking-wider text-emerald-600';
+        }
+        showToast('LIVE VPA SELECTED', 'Active VPA set to HDFC SmartHub Live VPA. Click Save System Config!', 'success');
+    } else {
+        if (label) {
+            label.innerText = '🧪 TEST VPA';
+            label.className = 'text-xs font-black uppercase tracking-wider text-amber-600';
+        }
+        showToast('TEST VPA SELECTED', 'Active VPA set to TEST VPA. Click Save System Config!', 'info');
+    }
+}
+
+function toggleHdfcMode(switchEl) {
+    const label = document.getElementById('hdfc-mode-label');
+    if (switchEl.checked) {
+        if (label) {
+            label.innerText = '🟢 LIVE PRODUCTION';
+            label.className = 'text-xs font-black uppercase tracking-wider text-emerald-600';
+        }
+        showToast('HDFC LIVE MODE SELECTED', 'Active mode set to LIVE HDFC Smart Gateway. Click Save System Config!', 'success');
+    } else {
+        if (label) {
+            label.innerText = '🧪 TEST MODE';
+            label.className = 'text-xs font-black uppercase tracking-wider text-amber-600';
+        }
+        showToast('HDFC TEST MODE SELECTED', 'Active mode set to TEST HDFC Smart Gateway. Click Save System Config!', 'info');
+    }
+}
+
+async function saveAppSettings() {
+    const isLive = document.getElementById('cfgRzpModeSwitch') ? document.getElementById('cfgRzpModeSwitch').checked : false;
+    const mode = isLive ? 'live' : 'test';
+    const testKey = document.getElementById('cfgRzpTestKeyId') ? document.getElementById('cfgRzpTestKeyId').value : '';
+    const testSecret = document.getElementById('cfgRzpTestKeySecret') ? document.getElementById('cfgRzpTestKeySecret').value : '';
+    const liveKey = document.getElementById('cfgRzpLiveKeyId') ? document.getElementById('cfgRzpLiveKeyId').value : '';
+    const liveSecret = document.getElementById('cfgRzpLiveKeySecret') ? document.getElementById('cfgRzpLiveKeySecret').value : '';
+
+    const isUpiLive = document.getElementById('cfgUpiModeSwitch') ? document.getElementById('cfgUpiModeSwitch').checked : false;
+    const upiMode = isUpiLive ? 'live' : 'test';
+    const upiTestVpa = document.getElementById('cfgUpiTestVpa') ? document.getElementById('cfgUpiTestVpa').value : '';
+    const upiTestName = document.getElementById('cfgUpiTestName') ? document.getElementById('cfgUpiTestName').value : '';
+    const upiLiveVpa = document.getElementById('cfgUpiLiveVpa') ? document.getElementById('cfgUpiLiveVpa').value : '';
+    const upiLiveName = document.getElementById('cfgUpiLiveName') ? document.getElementById('cfgUpiLiveName').value : '';
+
+    const isHdfcLive = document.getElementById('cfgHdfcModeSwitch') ? document.getElementById('cfgHdfcModeSwitch').checked : false;
+    const hdfcMode = isHdfcLive ? 'live' : 'test';
+    const hdfcTestMid = document.getElementById('cfgHdfcTestMerchantId') ? document.getElementById('cfgHdfcTestMerchantId').value : '';
+    const hdfcTestKey = document.getElementById('cfgHdfcTestApiKey') ? document.getElementById('cfgHdfcTestApiKey').value : '';
+    const hdfcTestUrl = document.getElementById('cfgHdfcTestLinkUrl') ? document.getElementById('cfgHdfcTestLinkUrl').value : '';
+    const hdfcLiveMid = document.getElementById('cfgHdfcLiveMerchantId') ? document.getElementById('cfgHdfcLiveMerchantId').value : '';
+    const hdfcLiveKey = document.getElementById('cfgHdfcLiveApiKey') ? document.getElementById('cfgHdfcLiveApiKey').value : '';
+    const hdfcLiveUrl = document.getElementById('cfgHdfcLiveLinkUrl') ? document.getElementById('cfgHdfcLiveLinkUrl').value : '';
+
+    const body = {
+        appVersion: document.getElementById('cfgVersion').value,
+        appChargeFee: document.getElementById('cfgAppCharge').value,
+        paymentGatewayFee: document.getElementById('cfgGwFee').value,
+        gst: document.getElementById('cfgGst').value,
+        appOnOffFunction: document.getElementById('cfgAppOnOff').value,
+        appOffReason: document.getElementById('cfgOffReason').value,
+        activePaymentGateway: document.getElementById('cfgActiveGw').value,
+        razorpayMode: mode,
+        razorpayTestKeyId: testKey,
+        razorpayTestKeySecret: testSecret,
+        razorpayLiveKeyId: liveKey,
+        razorpayLiveKeySecret: liveSecret,
+        razorpayKeyId: mode === 'live' ? liveKey : testKey,
+        razorpayKeySecret: mode === 'live' ? liveSecret : testSecret,
+        upiMode: upiMode,
+        upiTestVpa: upiTestVpa,
+        upiTestName: upiTestName,
+        upiLiveVpa: upiLiveVpa,
+        upiLiveName: upiLiveName,
+        upiVpa: upiMode === 'live' ? upiLiveVpa : upiTestVpa,
+        upiName: upiMode === 'live' ? upiLiveName : upiTestName,
+        hdfcSmartGatewayMode: hdfcMode,
+        hdfcTestMerchantId: hdfcTestMid,
+        hdfcTestApiKey: hdfcTestKey,
+        hdfcTestPaymentLinkUrl: hdfcTestUrl,
+        hdfcLiveMerchantId: hdfcLiveMid,
+        hdfcLiveApiKey: hdfcLiveKey,
+        hdfcLivePaymentLinkUrl: hdfcLiveUrl,
+        hdfcMerchantId: hdfcMode === 'live' ? hdfcLiveMid : hdfcTestMid,
+        hdfcApiKey: hdfcMode === 'live' ? hdfcLiveKey : hdfcTestKey,
+        hdfcPaymentLinkUrl: hdfcMode === 'live' ? hdfcLiveUrl : hdfcTestUrl,
+        phonepeMerchantId: document.getElementById('cfgPhonePeMerchantId') ? document.getElementById('cfgPhonePeMerchantId').value : '',
+        paytmMerchantId: document.getElementById('cfgPaytmMerchantId') ? document.getElementById('cfgPaytmMerchantId').value : '',
+        cashfreeAppId: document.getElementById('cfgCashfreeAppId') ? document.getElementById('cfgCashfreeAppId').value : '',
+        firebaseServerKey: document.getElementById('cfgFirebaseKey') ? document.getElementById('cfgFirebaseKey').value : ''
+    };
+
+    try {
+        const res = await fetch(`${API_BASE}/settings`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        if (res.ok) {
+            showToast('SUCCESS', `System configuration updated! Active Mode: ${mode.toUpperCase()}`, 'success');
+        } else {
+            showToast('FAILED', 'Could not update settings', 'error');
+        }
+    } catch (e) {
+        showToast('ERROR', e.message, 'error');
+    }
+}
+
+async function uploadFirebaseJSON() {
+    const fileInput = document.getElementById('firebaseJsonFileInput');
+    if (!fileInput || !fileInput.files.length) {
+        showToast('ERROR', 'Please select your Firebase service_account.json file first', 'error');
+        return;
+    }
+    const formData = new FormData();
+    formData.append('jsonFile', fileInput.files[0]);
+
+    showToast('UPLOADING', 'Activating Firebase HTTP v1 Push Engine...', 'info');
+    try {
+        const res = await fetch(`${API_BASE}/settings/upload-firebase-json`, {
+            method: 'POST',
+            body: formData
+        });
+        if (res.ok) {
+            showToast('SUCCESS', 'Firebase Admin SDK JSON uploaded & Push Engine Active!', 'success');
+        } else {
+            showToast('FAILED', 'Could not upload Firebase JSON', 'error');
+        }
+    } catch (e) {
+        showToast('ERROR', e.message, 'error');
+    }
 }
