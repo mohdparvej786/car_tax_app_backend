@@ -29,8 +29,14 @@ func (h *AppSettingHandler) GetAppSetting(c *gin.Context) {
 		return
 	}
 
-	_, statErr := os.Stat("./service_account.json")
-	hasJson := statErr == nil
+	hasJson := false
+	paths := []string{"./service_account.json", "/app/service_account.json", "../service_account.json"}
+	for _, p := range paths {
+		if _, statErr := os.Stat(p); statErr == nil {
+			hasJson = true
+			break
+		}
+	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"AppVersion":             setting.AppVersion,
