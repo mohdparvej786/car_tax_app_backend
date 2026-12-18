@@ -119,6 +119,10 @@ func (h *RequestHandler) DeleteDriverDetail(c *gin.Context) {
 
 func (h *RequestHandler) GetInsuranceRequests(c *gin.Context) {
 	filters := make(map[string]interface{})
+	filters["vehicleNumber"] = c.Query("vehicleNumber")
+	filters["status"] = c.Query("status")
+	filters["fromDate"] = c.Query("fromDate")
+	filters["toDate"] = c.Query("toDate")
 	filters["sort"] = c.Query("sort")
 
 	reqs, err := h.InsuranceRepo.GetAll(filters)
