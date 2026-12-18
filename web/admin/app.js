@@ -402,40 +402,7 @@ async function renderDriverRequests() {
             </div>
 
             <!-- Filter Analytics Summary Bar -->
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-                <div onclick="setTaxStatusFilter('ALL')" class="card p-4 border cursor-pointer transition-all ${taxStatusFilter === 'ALL' ? 'bg-blue-50/80 border-blue-500 shadow-md ring-2 ring-blue-400' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
-                    <div class="flex justify-between items-center mb-1">
-                        <p class="text-[9px] font-black ${taxStatusFilter === 'ALL' ? 'text-blue-700' : 'text-slate-400'} uppercase tracking-widest">FILTERED TOTAL</p>
-                        ${taxStatusFilter === 'ALL' ? `<i class="fas fa-circle-check text-blue-600 text-xs"></i>` : ''}
-                    </div>
-                    <p class="text-xl font-black text-slate-800">${totalCount}</p>
-                </div>
-                <div onclick="setTaxStatusFilter('PENDING')" class="card p-4 border cursor-pointer transition-all ${taxStatusFilter === 'PENDING' ? 'bg-amber-100/80 border-amber-500 shadow-md ring-2 ring-amber-400' : 'bg-amber-50/60 border-amber-200 hover:bg-amber-100/50'}">
-                    <div class="flex justify-between items-center mb-1">
-                        <p class="text-[9px] font-black text-amber-700 uppercase tracking-widest">PENDING</p>
-                        ${taxStatusFilter === 'PENDING' ? `<i class="fas fa-circle-check text-emerald-600 text-xs"></i>` : ''}
-                    </div>
-                    <p class="text-xl font-black text-amber-700">${pendingCount}</p>
-                </div>
-                <div onclick="setTaxStatusFilter('SUCCESS')" class="card p-4 border cursor-pointer transition-all ${taxStatusFilter === 'SUCCESS' ? 'bg-emerald-100/80 border-emerald-500 shadow-md ring-2 ring-emerald-400' : 'bg-emerald-50/60 border-emerald-200 hover:bg-emerald-100/50'}">
-                    <div class="flex justify-between items-center mb-1">
-                        <p class="text-[9px] font-black text-emerald-700 uppercase tracking-widest">SUCCESS</p>
-                        ${taxStatusFilter === 'SUCCESS' ? `<i class="fas fa-circle-check text-emerald-600 text-xs"></i>` : ''}
-                    </div>
-                    <p class="text-xl font-black text-emerald-700">${successCount}</p>
-                </div>
-                <div onclick="setTaxStatusFilter('FAILED')" class="card p-4 border cursor-pointer transition-all ${taxStatusFilter === 'FAILED' ? 'bg-rose-100/80 border-rose-500 shadow-md ring-2 ring-rose-400' : 'bg-rose-50/60 border-rose-200 hover:bg-rose-100/50'}">
-                    <div class="flex justify-between items-center mb-1">
-                        <p class="text-[9px] font-black text-rose-700 uppercase tracking-widest">FAILED</p>
-                        ${taxStatusFilter === 'FAILED' ? `<i class="fas fa-circle-check text-emerald-600 text-xs"></i>` : ''}
-                    </div>
-                    <p class="text-xl font-black text-rose-700">${failedCount}</p>
-                </div>
-                <div class="card p-4 bg-blue-50/60 border border-blue-200 col-span-2 md:col-span-1">
-                    <p class="text-[9px] font-black text-blue-700 uppercase tracking-widest">FILTERED REVENUE</p>
-                    <p class="text-xl font-black text-blue-700">₹${totalRev.toLocaleString()}</p>
-                </div>
-            </div>
+            <div id="tax-summary-bar" class="grid grid-cols-2 md:grid-cols-5 gap-4"></div>
 
             <div class="card overflow-hidden">
                 <div class="overflow-x-auto">
@@ -549,40 +516,7 @@ async function renderInsuranceRequests() {
             </div>
 
             <!-- Filter Analytics Summary Bar -->
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-                <div onclick="setInsStatusFilter('ALL')" class="card p-4 border cursor-pointer transition-all ${insStatusFilter === 'ALL' ? 'bg-emerald-50/80 border-emerald-500 shadow-md ring-2 ring-emerald-400' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
-                    <div class="flex justify-between items-center mb-1">
-                        <p class="text-[9px] font-black ${insStatusFilter === 'ALL' ? 'text-emerald-700' : 'text-slate-400'} uppercase tracking-widest">FILTERED TOTAL</p>
-                        ${insStatusFilter === 'ALL' ? `<i class="fas fa-circle-check text-emerald-600 text-xs"></i>` : ''}
-                    </div>
-                    <p class="text-xl font-black text-slate-800">${totalCount}</p>
-                </div>
-                <div onclick="setInsStatusFilter('PENDING')" class="card p-4 border cursor-pointer transition-all ${insStatusFilter === 'PENDING' ? 'bg-amber-100/80 border-amber-500 shadow-md ring-2 ring-amber-400' : 'bg-amber-50/60 border-amber-200 hover:bg-amber-100/50'}">
-                    <div class="flex justify-between items-center mb-1">
-                        <p class="text-[9px] font-black text-amber-700 uppercase tracking-widest">PENDING</p>
-                        ${insStatusFilter === 'PENDING' ? `<i class="fas fa-circle-check text-emerald-600 text-xs"></i>` : ''}
-                    </div>
-                    <p class="text-xl font-black text-amber-700">${pendingCount}</p>
-                </div>
-                <div onclick="setInsStatusFilter('SUCCESS')" class="card p-4 border cursor-pointer transition-all ${insStatusFilter === 'SUCCESS' ? 'bg-emerald-100/80 border-emerald-500 shadow-md ring-2 ring-emerald-400' : 'bg-emerald-50/60 border-emerald-200 hover:bg-emerald-100/50'}">
-                    <div class="flex justify-between items-center mb-1">
-                        <p class="text-[9px] font-black text-emerald-700 uppercase tracking-widest">SUCCESS</p>
-                        ${insStatusFilter === 'SUCCESS' ? `<i class="fas fa-circle-check text-emerald-600 text-xs"></i>` : ''}
-                    </div>
-                    <p class="text-xl font-black text-emerald-700">${successCount}</p>
-                </div>
-                <div onclick="setInsStatusFilter('FAILED')" class="card p-4 border cursor-pointer transition-all ${insStatusFilter === 'FAILED' ? 'bg-rose-100/80 border-rose-500 shadow-md ring-2 ring-rose-400' : 'bg-rose-50/60 border-rose-200 hover:bg-rose-100/50'}">
-                    <div class="flex justify-between items-center mb-1">
-                        <p class="text-[9px] font-black text-rose-700 uppercase tracking-widest">FAILED</p>
-                        ${insStatusFilter === 'FAILED' ? `<i class="fas fa-circle-check text-emerald-600 text-xs"></i>` : ''}
-                    </div>
-                    <p class="text-xl font-black text-rose-700">${failedCount}</p>
-                </div>
-                <div class="card p-4 bg-emerald-50/60 border border-emerald-200 col-span-2 md:col-span-1">
-                    <p class="text-[9px] font-black text-emerald-700 uppercase tracking-widest">FILTERED REVENUE</p>
-                    <p class="text-xl font-black text-emerald-700">₹0</p>
-                </div>
-            </div>
+            <div id="ins-summary-bar" class="grid grid-cols-2 md:grid-cols-5 gap-4"></div>
 
             <div class="card overflow-hidden">
                 <table class="w-full text-left border-collapse">
